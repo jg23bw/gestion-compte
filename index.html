@@ -8,7 +8,7 @@
   <link rel="mask-icon" href="favicon.svg?v=brand-v3" color="#0d1b2a">
   <meta name="description" content="Gestion Compte : pilotez vos comptes, votre trésorerie et vos investissements dans un espace financier clair et sécurisé.">
   <title>Gestion Compte — Pilotage financier</title>
-  <link rel="stylesheet" href="styles.css?v=recurring-month-picker-v3">
+  <link rel="stylesheet" href="styles.css?v=french-datepickers-v1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
@@ -78,12 +78,12 @@
     <script src="src/config/catalogs.js"></script>
     <script src="src/adapters/ui/dom/stocks-screen.js?v=stock-session-note-v1"></script>
     <script src="src/adapters/ui/dom/crypto-screen.js"></script>
-    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=visual-month-picker-generation-confirm-v1"></script>
-    <script src="src/adapters/ui/dom/pro-remuneration-screen.js?v=additional-transfer-v18"></script>
+    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=french-datepickers-v1"></script>
+    <script src="src/adapters/ui/dom/pro-remuneration-screen.js?v=french-date-display-v1"></script>
     <script src="src/adapters/ui/dom/wealth-screen.js"></script>
-    <script src="src/adapters/ui/dom/account-editors.js?v=professional-type-v2"></script>
+    <script src="src/adapters/ui/dom/account-editors.js?v=french-datepickers-v1"></script>
     <script src="src/bootstrap/cloud-session.js?v=pro-remuneration-v1"></script>
-    <script src="src/adapters/ui/dom/event-handlers.js?v=recurring-generation-confirm-v1"></script>
+    <script src="src/adapters/ui/dom/event-handlers.js?v=french-datepickers-v1"></script>
     <script src="src/adapters/ui/dom/opportunities-screen.js?v=mm200-portfolio-history-v3"></script>
   <script src="app.js?v=pro-remuneration-v1" defer></script>
 </head>
@@ -350,7 +350,7 @@
         <div class="month-picker" data-month-picker="recurring-edit-end-month"><span class="month-picker-label">Jusqu’au mois</span><input id="recurring-edit-end-month" type="hidden"><button type="button" class="month-picker-trigger" data-month-picker-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="recurring-edit-end-month-picker"><span data-month-picker-value>Sans date de fin</span><span class="month-picker-icon" aria-hidden="true">▦</span></button><div id="recurring-edit-end-month-picker" class="month-picker-popover" role="dialog" aria-label="Choisir le mois de fin" hidden><div class="month-picker-header"><button type="button" data-month-year-shift="-1" aria-label="Année précédente">‹</button><select data-month-year aria-label="Année"></select><button type="button" data-month-year-shift="1" aria-label="Année suivante">›</button></div><div class="month-picker-grid" data-month-options></div></div></div>
       </div>
       <p id="recurring-range-help" class="form-help" hidden>Choisissez un mois et une année dans le calendrier. Laissez le début vide pour démarrer dès maintenant et la fin vide pour une récurrence sans limite.</p>
-      <div id="recurring-once-field"><label>Date de l’opération<input id="recurring-edit-once-date" type="date" lang="fr-FR"></label></div>
+      <div id="recurring-once-field"><div class="date-picker-field"><span>Date de l’opération</span><div class="date-picker" data-date-picker="recurring-edit-once-date"><input id="recurring-edit-once-date" type="text" inputmode="none" readonly placeholder="JJ/MM/AAAA" aria-label="Date de l’opération, jour, mois, année"><button type="button" data-date-picker-trigger aria-label="Choisir la date de l’opération">▦</button><div class="date-picker-popover" role="dialog" aria-label="Choisir une date" hidden><div class="date-picker-header"><button type="button" data-date-shift="-1" aria-label="Mois précédent">‹</button><select data-date-month aria-label="Mois"></select><select data-date-year aria-label="Année"></select><button type="button" data-date-shift="1" aria-label="Mois suivant">›</button></div><div class="date-picker-weekdays" aria-hidden="true"><span>Lun.</span><span>Mar.</span><span>Mer.</span><span>Jeu.</span><span>Ven.</span><span>Sam.</span><span>Dim.</span></div><div class="date-picker-days" data-date-days></div></div></div></div></div>
       <label class="recurring-enabled-label"><input id="recurring-edit-enabled" type="checkbox" checked> Récurrence active</label>
       <p class="form-help">Changer ou supprimer ce modèle ne modifie pas les opérations déjà générées. Un montant vide empêche la génération tant qu’il n’est pas renseigné.</p>
       <div class="modal-actions"><button type="button" class="secondary-button" data-close="recurring-dialog">Annuler</button><button type="submit" class="primary-button">Enregistrer</button></div>
@@ -370,7 +370,7 @@
       <label>Type d’opération<select id="transaction-kind" required><option value="standard">Opération classique</option><option value="transfer">Virement entre comptes</option></select></label>
       <label><span id="transaction-account-caption">Compte</span><select id="transaction-account" required></select></label>
       <div id="transaction-transfer-fields" hidden><label>Compte destinataire<select id="transaction-transfer-account"></select></label></div>
-      <div class="form-row"><label>Date<input id="transaction-date" type="date" lang="fr-FR" required></label><label>Montant (€)<input id="transaction-amount" type="text" inputmode="text" autocomplete="off" step="0.01" required placeholder="0,00"></label></div>
+      <div class="form-row"><div class="date-picker-field"><span>Date</span><div class="date-picker" data-date-picker="transaction-date"><input id="transaction-date" type="text" inputmode="none" readonly placeholder="JJ/MM/AAAA" aria-label="Date, jour, mois, année" required><button type="button" data-date-picker-trigger aria-label="Choisir la date de l’opération">▦</button><div class="date-picker-popover" role="dialog" aria-label="Choisir une date" hidden><div class="date-picker-header"><button type="button" data-date-shift="-1" aria-label="Mois précédent">‹</button><select data-date-month aria-label="Mois"></select><select data-date-year aria-label="Année"></select><button type="button" data-date-shift="1" aria-label="Mois suivant">›</button></div><div class="date-picker-weekdays" aria-hidden="true"><span>Lun.</span><span>Mar.</span><span>Mer.</span><span>Jeu.</span><span>Ven.</span><span>Sam.</span><span>Dim.</span></div><div class="date-picker-days" data-date-days></div></div></div></div><label>Montant (€)<input id="transaction-amount" type="text" inputmode="text" autocomplete="off" step="0.01" required placeholder="0,00"></label></div>
       <label>Libellé de l’opération<input id="transaction-label" maxlength="120" required placeholder="Ex. Virement, loyer, courses…"></label>
       <label id="transaction-professional-type-field" hidden>Nature de l’opération professionnelle<select id="transaction-professional-operation-type"><option value="">Opération courante</option><option value="invoice">Facture (émise)</option></select></label><p id="transaction-invoice-help" class="form-help" hidden>Saisissez le montant TTC. Une facture non pointée est considérée comme émise mais non encaissée ; cochez « Pointée » lorsqu’elle apparaît sur le relevé bancaire.</p>
       <fieldset id="transaction-classification" class="pledge-field" hidden>
@@ -495,7 +495,7 @@
       <h2>Pointer l’opération</h2>
       <p class="form-help">Choisissez la date réelle de pointage. Les dates futures ne sont pas autorisées.</p>
       <label for="point-date-value">Date de pointage</label>
-      <input id="point-date-value" type="date" lang="fr-FR" required>
+      <div class="date-picker" data-date-picker="point-date-value" data-date-max="today"><input id="point-date-value" type="text" inputmode="none" readonly placeholder="JJ/MM/AAAA" aria-label="Date de pointage, jour, mois, année" required><button type="button" data-date-picker-trigger aria-label="Choisir la date de pointage">▦</button><div class="date-picker-popover" role="dialog" aria-label="Choisir une date de pointage" hidden><div class="date-picker-header"><button type="button" data-date-shift="-1" aria-label="Mois précédent">‹</button><select data-date-month aria-label="Mois"></select><select data-date-year aria-label="Année"></select><button type="button" data-date-shift="1" aria-label="Mois suivant">›</button></div><div class="date-picker-weekdays" aria-hidden="true"><span>Lun.</span><span>Mar.</span><span>Mer.</span><span>Jeu.</span><span>Ven.</span><span>Sam.</span><span>Dim.</span></div><div class="date-picker-days" data-date-days></div></div></div>
       <div class="modal-actions"><button type="button" class="secondary-button" id="point-date-cancel" onclick="document.getElementById('point-date-dialog').close('cancel')">Annuler</button><button type="submit" class="primary-button">Valider et pointer</button></div>
     </form>
   </dialog>
