@@ -119,7 +119,7 @@ function initializeDomEventHandlers() {
     recurringTemplateCommands.save(record);
     $('recurring-dialog').close();renderAll();showToast(existing?'Récurrence modifiée.':'Récurrence ajoutée.',true);
   });
-  ['transactions-add'].forEach(id=>$(id).addEventListener('click',()=>openTransaction()));
+  ['transactions-add'].forEach(id=>$(id).addEventListener('click',()=>openTransaction($('transaction-account-filter').value||null)));
   $('accounts-add').addEventListener('click',()=>openAccountEditor());
   $('lombard-manage').addEventListener('click',openLombardEditor);
   $('account-search').addEventListener('input',renderAccounts);
