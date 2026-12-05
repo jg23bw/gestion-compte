@@ -8,7 +8,7 @@
   <link rel="mask-icon" href="favicon.svg?v=brand-v3" color="#0d1b2a">
   <meta name="description" content="Gestion Compte : pilotez vos comptes, votre trésorerie et vos investissements dans un espace financier clair et sécurisé.">
   <title>Gestion Compte — Pilotage financier</title>
-  <link rel="stylesheet" href="styles.css?v=invoice-remuneration-v2">
+  <link rel="stylesheet" href="styles.css?v=recurring-month-picker-v3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
@@ -67,7 +67,7 @@
   <script src="src/adapters/market-data/alternative-me-fear-greed-provider.js"></script>
   <script src="src/adapters/market-data/supabase-stock-price-provider.js"></script>
   <script src="src/adapters/market-data/http-exchange-rate-provider.js"></script>
-  <script src="src/application/recurring/recurring-commands.js"></script>
+  <script src="src/application/recurring/recurring-commands.js?v=complete-month-generation-v1"></script>
   <script src="src/ports/recurring/recurring-template-repository.js"></script>
   <script src="src/adapters/persistence/state/state-recurring-template-repository.js"></script>
   <script src="src/application/recurring/recurring-template-commands.js"></script>
@@ -78,12 +78,12 @@
     <script src="src/config/catalogs.js"></script>
     <script src="src/adapters/ui/dom/stocks-screen.js?v=stock-session-note-v1"></script>
     <script src="src/adapters/ui/dom/crypto-screen.js"></script>
-    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=recurring-month-picker-v2"></script>
+    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=visual-month-picker-generation-confirm-v1"></script>
     <script src="src/adapters/ui/dom/pro-remuneration-screen.js?v=additional-transfer-v18"></script>
     <script src="src/adapters/ui/dom/wealth-screen.js"></script>
     <script src="src/adapters/ui/dom/account-editors.js?v=professional-type-v2"></script>
     <script src="src/bootstrap/cloud-session.js?v=pro-remuneration-v1"></script>
-    <script src="src/adapters/ui/dom/event-handlers.js?v=transaction-account-prefill-v1"></script>
+    <script src="src/adapters/ui/dom/event-handlers.js?v=recurring-generation-confirm-v1"></script>
     <script src="src/adapters/ui/dom/opportunities-screen.js?v=mm200-portfolio-history-v3"></script>
   <script src="app.js?v=pro-remuneration-v1" defer></script>
 </head>
@@ -345,12 +345,22 @@
       <fieldset id="recurring-months-field" class="recurring-months-field"><legend>Mois concernés</legend><div class="recurring-months-grid">
         <label><input type="checkbox" name="recurring-month-option" value="1"> Janvier</label><label><input type="checkbox" name="recurring-month-option" value="2"> Février</label><label><input type="checkbox" name="recurring-month-option" value="3"> Mars</label><label><input type="checkbox" name="recurring-month-option" value="4"> Avril</label><label><input type="checkbox" name="recurring-month-option" value="5"> Mai</label><label><input type="checkbox" name="recurring-month-option" value="6"> Juin</label><label><input type="checkbox" name="recurring-month-option" value="7"> Juillet</label><label><input type="checkbox" name="recurring-month-option" value="8"> Août</label><label><input type="checkbox" name="recurring-month-option" value="9"> Septembre</label><label><input type="checkbox" name="recurring-month-option" value="10"> Octobre</label><label><input type="checkbox" name="recurring-month-option" value="11"> Novembre</label><label><input type="checkbox" name="recurring-month-option" value="12"> Décembre</label>
       </div></fieldset>
-      <div id="recurring-range-fields" class="form-row"><label>À partir du mois<input id="recurring-edit-start-month" type="month" lang="fr-FR"></label><label>Jusqu’au mois<input id="recurring-edit-end-month" type="month" lang="fr-FR"></label></div>
+      <div id="recurring-range-fields" class="form-row">
+        <div class="month-picker" data-month-picker="recurring-edit-start-month"><span class="month-picker-label">À partir du mois</span><input id="recurring-edit-start-month" type="hidden"><button type="button" class="month-picker-trigger" data-month-picker-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="recurring-edit-start-month-picker"><span data-month-picker-value>Dès maintenant</span><span class="month-picker-icon" aria-hidden="true">▦</span></button><div id="recurring-edit-start-month-picker" class="month-picker-popover" role="dialog" aria-label="Choisir le mois de début" hidden><div class="month-picker-header"><button type="button" data-month-year-shift="-1" aria-label="Année précédente">‹</button><select data-month-year aria-label="Année"></select><button type="button" data-month-year-shift="1" aria-label="Année suivante">›</button></div><div class="month-picker-grid" data-month-options></div></div></div>
+        <div class="month-picker" data-month-picker="recurring-edit-end-month"><span class="month-picker-label">Jusqu’au mois</span><input id="recurring-edit-end-month" type="hidden"><button type="button" class="month-picker-trigger" data-month-picker-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="recurring-edit-end-month-picker"><span data-month-picker-value>Sans date de fin</span><span class="month-picker-icon" aria-hidden="true">▦</span></button><div id="recurring-edit-end-month-picker" class="month-picker-popover" role="dialog" aria-label="Choisir le mois de fin" hidden><div class="month-picker-header"><button type="button" data-month-year-shift="-1" aria-label="Année précédente">‹</button><select data-month-year aria-label="Année"></select><button type="button" data-month-year-shift="1" aria-label="Année suivante">›</button></div><div class="month-picker-grid" data-month-options></div></div></div>
+      </div>
       <p id="recurring-range-help" class="form-help" hidden>Choisissez un mois et une année dans le calendrier. Laissez le début vide pour démarrer dès maintenant et la fin vide pour une récurrence sans limite.</p>
       <div id="recurring-once-field"><label>Date de l’opération<input id="recurring-edit-once-date" type="date" lang="fr-FR"></label></div>
       <label class="recurring-enabled-label"><input id="recurring-edit-enabled" type="checkbox" checked> Récurrence active</label>
       <p class="form-help">Changer ou supprimer ce modèle ne modifie pas les opérations déjà générées. Un montant vide empêche la génération tant qu’il n’est pas renseigné.</p>
       <div class="modal-actions"><button type="button" class="secondary-button" data-close="recurring-dialog">Annuler</button><button type="submit" class="primary-button">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="recurring-generation-confirm" class="modal recurring-generation-confirm">
+    <form method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">OPÉRATIONS PROGRAMMÉES</p><h2>Confirmer la génération</h2></div></div>
+      <p class="form-help">Les opérations manquantes de <strong id="recurring-confirm-month"></strong> seront ajoutées. Une notification permettra d’annuler juste après la génération.</p>
+      <div class="modal-actions"><button type="button" class="secondary-button" id="recurring-confirm-cancel">Annuler</button><button type="button" class="primary-button" id="recurring-confirm-submit">Générer</button></div>
     </form>
   </dialog>
   <dialog id="transaction-dialog" class="modal">

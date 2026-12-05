@@ -13,12 +13,22 @@
     return RecurringRules.buildTransactionsForMonth(templates, transactions, month);
   }
 
-  function inspectMonth({ transactions, month, generatedMonthsRepository }) {
+  function inspectMonth({ templates, transactions, month, generatedMonthsRepository }) {
     if (!/^\d{4}-\d{2}$/.test(month)) return { status: 'invalid-month' };
-    const alreadyGenerated = transactions.some(transaction =>
+    const existingKeys = new Set((transactions || []).filter(transaction =>
       transaction.recurringKey && String(transaction.date || '').slice(0, 7) === month
-    );
-    // Actual transactions are authoritative; stale local markers must not block regeneration.
+    ).map(transaction => transaction.recurringKey));
+    const expectedKeys = Array.isArray(templates) ? new Set(templates.filter(template =>
+      template.enabled && template.amount !== null && template.amount !== undefined
+      && template.amount !== '' && Number.isFinite(Number(template.amount))
+    ).map(template => {
+      const date = RecurringRules.dueDateForTemplate(template, month);
+      return date ? template.id + '@' + date : null;
+    }).filter(Boolean)) : null;
+    const alreadyGenerated = expectedKeys
+      ? (expectedKeys.size ? [...expectedKeys].every(key => existingKeys.has(key)) : existingKeys.size > 0)
+      : existingKeys.size > 0;
+    // A partial month is allowed through; generation adds only missing keys.
     if (alreadyGenerated) {
       generatedMonthsRepository.add(month);
       return { status: 'already-generated' };
@@ -28,7 +38,7 @@
   }
 
   function prepareGeneration({ templates, transactions, month, generatedMonthsRepository }) {
-    const inspection = inspectMonth({ transactions, month, generatedMonthsRepository });
+    const inspection = inspectMonth({ templates, transactions, month, generatedMonthsRepository });
     if (inspection.status !== 'not-generated') return inspection;
     const additions = generateTransactions({ templates, transactions, month });
     if (!additions.length) return { status: 'no-additions', additions: [] };

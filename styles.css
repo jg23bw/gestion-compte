@@ -2624,3 +2624,27 @@ html[data-theme="dark"] .settings-field select{border-color:#35435a;background:#
 .invoice-status.is-pending{background:#fff3d6;color:#946200}
 :root[data-theme="dark"] .invoice-status.is-paid{background:#173d30;color:#8ce0b8}
 :root[data-theme="dark"] .invoice-status.is-pending{background:#49391b;color:#f2ca72}
+
+.month-picker{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;margin-bottom:16px}
+.month-picker-label{font-size:11px;color:#667187;font-weight:600}
+.month-picker-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;height:40px;padding:0 11px;border:1px solid #e2e7ef;border-radius:8px;background:#fff;color:#303b50;font:12px 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.month-picker-trigger:focus-visible,.month-picker-option:focus-visible,.month-picker-header button:focus-visible,.month-picker-header select:focus-visible{outline:3px solid #4779ed40;outline-offset:1px}
+.month-picker-icon{color:#718096;font-size:16px}
+.month-picker-popover{position:absolute;z-index:30;top:calc(100% + 4px);left:0;width:min(300px,calc(100vw - 56px));padding:12px;border:1px solid #dfe5ef;border-radius:12px;background:#fff;box-shadow:0 14px 36px #15213a2b}
+.month-picker-popover[hidden]{display:none}
+.month-picker-header{display:grid;grid-template-columns:36px 1fr 36px;gap:8px;align-items:center;margin-bottom:10px}
+.month-picker-header button{height:34px;border:1px solid #e3e8f0;border-radius:8px;background:#f8f9fc;color:#344258;font-size:22px;line-height:1;cursor:pointer}
+.month-picker-header button:disabled{opacity:.4;cursor:not-allowed}
+.month-picker-header select{height:34px;width:100%;padding:0 8px;border:1px solid #e3e8f0;border-radius:8px;background:#fff;color:#344258;font:600 12px 'DM Sans',sans-serif}
+.month-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.month-picker-option{min-height:36px;padding:5px;border:1px solid transparent;border-radius:7px;background:#f5f7fb;color:#35435a;font:11px 'DM Sans',sans-serif;text-transform:capitalize;cursor:pointer}
+.month-picker-option:hover:not(:disabled){border-color:#9bb2f1;background:#edf2ff}
+.month-picker-option[aria-pressed="true"]{border-color:#147d70;background:#e8f5f2;color:#116c61;font-weight:700}
+.month-picker-option:disabled{color:#aab2c0;background:#f7f8fa;cursor:not-allowed;text-decoration:line-through}
+:root[data-theme="dark"] .month-picker-label{color:var(--text-secondary,#aab6c8)}
+:root[data-theme="dark"] .month-picker-trigger,:root[data-theme="dark"] .month-picker-header select{border-color:var(--ui-border,#3a4659);background:var(--control-bg,#202b3d);color:var(--text-strong,#e7edf7)}
+:root[data-theme="dark"] .month-picker-popover{border-color:var(--ui-border,#3a4659);background:var(--surface,#182335)}
+:root[data-theme="dark"] .month-picker-header button,:root[data-theme="dark"] .month-picker-option{border-color:var(--ui-border,#3a4659);background:var(--control-bg,#202b3d);color:var(--text-strong,#e7edf7)}
+:root[data-theme="dark"] .month-picker-option[aria-pressed="true"]{border-color:#42b4a2;background:#163e3a;color:#a8e8dc}
+:root[data-theme="dark"] .month-picker-option:disabled{color:#718096;background:#1a2535}
+@media(max-width:580px){.month-picker-popover{width:min(300px,calc(100vw - 52px))}}
