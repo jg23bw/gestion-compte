@@ -58,7 +58,7 @@ function initializeDomEventHandlers() {
   $('fire-tax-regime')?.addEventListener('change',renderWealthViews);
   
   document.querySelectorAll('[data-goto]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.goto)));
-  $('recurring-add-month').addEventListener('click',()=>generateRecurringForMonth(nextMonthValue()));
+  $('recurring-add-month').addEventListener('click',()=>requestRecurringGeneration(nextMonthValue()));
   $('recurring-add-template').addEventListener('click',()=>openRecurringEditor());
   $('recurring-edit-frequency').addEventListener('change',updateRecurringEditorFields);
   $('recurring-month').value=nextMonthValue();
