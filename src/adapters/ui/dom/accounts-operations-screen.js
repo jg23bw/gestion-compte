@@ -242,6 +242,98 @@ function configureRecurringMonthPicker(id,selected=''){
     if(event.key==='Escape'&&!popover.hidden){event.preventDefault();event.stopPropagation();popover.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();}
   });
 }
+function frenchDatePickerDisplay(value){
+  const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match?match[3]+'/'+match[2]+'/'+match[1]:'';
+}
+function setFrenchDatePickerValue(id,value){
+  const input=$(id);if(input)input.value=frenchDatePickerDisplay(value);
+}
+function datePickerMonthOptions(root){
+  const select=root.querySelector('[data-date-month]'),formatter=new Intl.DateTimeFormat('fr-FR',{month:'long',timeZone:'UTC'});
+  select.replaceChildren(...Array.from({length:12},(_,index)=>{
+    const option=document.createElement('option');option.value=String(index+1).padStart(2,'0');
+    option.textContent=formatter.format(new Date(Date.UTC(2020,index,1)));return option;
+  }));
+}
+function datePickerYearBounds(root){
+  const currentYear=Number(today().slice(0,4));
+  return {minimum:currentYear-100,maximum:root.dataset.dateMax==='today'?currentYear:currentYear+20};
+}
+function renderFrenchDatePicker(root){
+  const yearSelect=root.querySelector('[data-date-year]'),monthSelect=root.querySelector('[data-date-month]');
+  const year=Number(yearSelect.value),month=Number(monthSelect.value),{minimum,maximum}=datePickerYearBounds(root);
+  const visibleDate=dateInputParse($(root.dataset.datePicker).value),maxDate=root.dataset.dateMax==='today'?today():'';
+  const currentView=year+'-'+String(month).padStart(2,'0'),maxMonth=maxDate?maxDate.slice(0,7):'';
+  root.querySelector('[data-date-shift="-1"]').disabled=currentView<=minimum+'-01';
+  root.querySelector('[data-date-shift="1"]').disabled=currentView>=(maxDate?maxMonth:maximum+'-12');
+  if(maxDate&&year===maximum){[...monthSelect.options].forEach(option=>{option.disabled=Number(option.value)>Number(maxDate.slice(5,7));});}
+  else [...monthSelect.options].forEach(option=>{option.disabled=false;});
+  const grid=root.querySelector('[data-date-days]'),firstWeekday=new Date(Date.UTC(year,month-1,1)).getUTCDay(),offset=(firstWeekday+6)%7;
+  const daysInMonth=new Date(Date.UTC(year,month,0)).getUTCDate(),cells=[];
+  for(let blank=0;blank<offset;blank++){const spacer=document.createElement('span');spacer.className='date-picker-spacer';spacer.setAttribute('aria-hidden','true');cells.push(spacer);}
+  for(let day=1;day<=daysInMonth;day++){
+    const value=year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),button=document.createElement('button');
+    button.type='button';button.className='date-picker-day';button.dataset.dateChoice=value;button.textContent=String(day);
+    button.disabled=Boolean(maxDate&&value>maxDate);button.setAttribute('aria-pressed',String(value===visibleDate));
+    button.setAttribute('aria-label',frenchDatePickerDisplay(value));
+    if(value===today())button.classList.add('is-today');
+    cells.push(button);
+  }
+  grid.replaceChildren(...cells);
+}
+function initializeFrenchDatePickers(){
+  document.querySelectorAll('[data-date-picker]').forEach(root=>{
+    if(root.dataset.ready==='true')return;
+    root.dataset.ready='true';
+    const input=$(root.dataset.datePicker),trigger=root.querySelector('[data-date-picker-trigger]'),popover=root.querySelector('.date-picker-popover');
+    datePickerMonthOptions(root);
+    const yearSelect=root.querySelector('[data-date-year]'),{minimum,maximum}=datePickerYearBounds(root),currentYear=Number(today().slice(0,4));
+    yearSelect.replaceChildren(...Array.from({length:maximum-minimum+1},(_,index)=>{
+      const year=minimum+index,option=document.createElement('option');option.value=String(year);option.textContent=String(year);return option;
+    }));
+    function openPicker(){
+      document.querySelectorAll('.date-picker-popover:not([hidden])').forEach(open=>{open.hidden=true;open.parentElement.querySelector('[data-date-picker-trigger]').setAttribute('aria-expanded','false');});
+      const selected=dateInputParse(input.value)||today();
+      yearSelect.value=selected.slice(0,4);root.querySelector('[data-date-month]').value=selected.slice(5,7);
+      popover.hidden=false;trigger.setAttribute('aria-expanded','true');renderFrenchDatePicker(root);
+    }
+    input.addEventListener('click',openPicker);
+    trigger.addEventListener('click',openPicker);
+    root.querySelector('[data-date-month]').addEventListener('change',()=>{
+      if(root.dataset.dateMax==='today'&&Number(yearSelect.value)===currentYear){
+        const month=root.querySelector('[data-date-month]'),maxMonth=Number(today().slice(5,7));
+        if(Number(month.value)>maxMonth)month.value=String(maxMonth).padStart(2,'0');
+      }
+      renderFrenchDatePicker(root);
+    });
+    yearSelect.addEventListener('change',()=>{
+      if(root.dataset.dateMax==='today'&&Number(yearSelect.value)===currentYear){
+        const month=root.querySelector('[data-date-month]'),maxMonth=Number(today().slice(5,7));
+        if(Number(month.value)>maxMonth)month.value=String(maxMonth).padStart(2,'0');
+      }
+      renderFrenchDatePicker(root);
+    });
+    root.querySelectorAll('[data-date-shift]').forEach(button=>button.addEventListener('click',()=>{
+      const date=new Date(Date.UTC(Number(yearSelect.value),Number(root.querySelector('[data-date-month]').value)-1+Number(button.dataset.dateShift),1));
+      const nextYear=date.getUTCFullYear(),nextMonth=String(date.getUTCMonth()+1).padStart(2,'0'),view=nextYear+'-'+nextMonth;
+      const maxView=root.dataset.dateMax==='today'?today().slice(0,7):maximum+'-12';
+      if(view>=minimum+'-01'&&view<=maxView){yearSelect.value=String(nextYear);root.querySelector('[data-date-month]').value=nextMonth;renderFrenchDatePicker(root);}
+    }));
+    root.querySelector('[data-date-days]').addEventListener('click',event=>{
+      const button=event.target.closest('[data-date-choice]');if(!button||button.disabled)return;
+      input.value=frenchDatePickerDisplay(button.dataset.dateChoice);
+      input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+      popover.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();
+    });
+    document.addEventListener('pointerdown',event=>{
+      if(!root.contains(event.target)&&!popover.hidden){popover.hidden=true;trigger.setAttribute('aria-expanded','false');}
+    });
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&!popover.hidden){event.preventDefault();event.stopPropagation();popover.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();}
+    });
+  });
+}
 function openRecurringEditor(id=null){
   const template=id?(state.recurringTemplates||[]).find(t=>t.id===id):null;
   if(id&&!template)return;
@@ -264,7 +356,7 @@ function openRecurringEditor(id=null){
   $('recurring-edit-day').value=String(template?.day||1);
   configureRecurringMonthPicker('recurring-edit-start-month',template?.startMonth||'');
   configureRecurringMonthPicker('recurring-edit-end-month',template?.endMonth||'');
-  $('recurring-edit-once-date').value=dateInputFormat(template?.date||today());
+  setFrenchDatePickerValue('recurring-edit-once-date',template?.date||today());
   $('recurring-edit-enabled').checked=template?template.enabled!==false:true;
   const selectedMonths=template?.months?.length?template.months:(template?.frequency==='quarterly'?[1,4,7,10]:[Number((template?.date||today()).slice(5,7))||1]);
   document.querySelectorAll('[name="recurring-month-option"]').forEach(input=>{input.checked=selectedMonths.includes(Number(input.value));});

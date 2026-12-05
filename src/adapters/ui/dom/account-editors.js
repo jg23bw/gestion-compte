@@ -38,7 +38,7 @@ function openTransaction(accountId=null,transaction=null){
   $('transaction-modal-title').textContent=transaction?(isTransfer?'Modifier le virement':'Modifier l’opération'):'Nouvelle opération';
   $('transaction-kind').value=isTransfer?'transfer':'standard';
   $('transaction-kind').disabled=Boolean(transaction);
-  $('transaction-date').value=dateInputFormat(record?.date||today());
+  setFrenchDatePickerValue('transaction-date',record?.date||today());
   const legacyTemplate=record?.professionalAmount===undefined&&Number(record?.amount)===0&&record?.recurringTemplateId
     ?recurringTemplateCommands.findById(record.recurringTemplateId):null;
   const editableAmount=isTransfer?Math.abs(Number(record.amount))

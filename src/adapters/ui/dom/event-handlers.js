@@ -3,6 +3,7 @@
  * and screen adapters are available.
  */
 function initializeDomEventHandlers() {
+  initializeFrenchDatePickers();
   const themeButton=$('theme-toggle');
   function applyTheme(theme){
    document.documentElement.dataset.theme=theme;
@@ -489,7 +490,7 @@ function initializeDomEventHandlers() {
     const dateInput=document.getElementById('point-date-value');
     const dateForm=document.getElementById('point-date-form');
     if(!dateDialog||!dateInput||!dateForm){paid.checked=false;showToast('Impossible d’ouvrir la sélection de date.',false);return;}
-    dateInput.value=dateInputFormat(transaction.date<=today()?transaction.date:today());
+    setFrenchDatePickerValue('point-date-value',transaction.date<=today()?transaction.date:today());
     dateDialog.returnValue='';
     dateDialog.showModal();
     dateForm.onsubmit=(submitEvent)=>{

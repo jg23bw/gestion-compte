@@ -131,8 +131,8 @@
       + '<form id="pro-remuneration-form" class="pro-remuneration-form">'
       + '<label>Compte professionnel<select id="pro-remuneration-account">' + accounts.map(account => '<option value="' + escapeHtml(account.id) + '"' + (account.id === selectedAccountId ? ' selected' : '') + '>' + escapeHtml(account.name) + '</option>').join('') + '</select></label>'
       + '<div class="pro-remuneration-input-grid">'
-      + '<label>Dernière facture<input id="pro-remuneration-invoice-date" type="date" readonly value="' + escapeHtml(currentInvoiceDate) + '"></label>'
-      + '<label>Facture précédente<input id="pro-remuneration-previous-date" type="date" readonly value="' + escapeHtml(currentPreviousDate) + '"></label>'
+      + '<label>Dernière facture<input id="pro-remuneration-invoice-date" type="text" readonly value="' + escapeHtml(frenchDatePickerDisplay(currentInvoiceDate)) + '"></label>'
+      + '<label>Facture précédente<input id="pro-remuneration-previous-date" type="text" readonly value="' + escapeHtml(frenchDatePickerDisplay(currentPreviousDate)) + '"></label>'
       + '<label>CA HT calculé automatiquement (€)<input id="pro-remuneration-ca" inputmode="decimal" readonly value="' + escapeHtml(currentCa) + '"></label>'
       + '<label>Taux de cotisations estimé (%)<input id="pro-remuneration-rate" inputmode="decimal" value="' + escapeHtml(currentRate) + '" required></label>'
       + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période mais ne sont pas intégrées au solde bancaire. Les dépenses passées sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
@@ -142,7 +142,7 @@
     $('pro-remuneration-account').addEventListener('change', event => {
       selectedAccountId = event.currentTarget.value;
       const nextPreviousDate = latestSimulation(selectedAccountId)?.invoiceDate || '';
-      $('pro-remuneration-previous-date').value = nextPreviousDate;
+      $('pro-remuneration-previous-date').value = frenchDatePickerDisplay(nextPreviousDate);
       renderProRemunerationScreen();
     });
     renderPreview();
