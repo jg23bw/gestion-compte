@@ -78,7 +78,7 @@
     <script src="src/config/catalogs.js"></script>
     <script src="src/adapters/ui/dom/stocks-screen.js?v=stock-session-note-v1"></script>
     <script src="src/adapters/ui/dom/crypto-screen.js"></script>
-    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=recurring-month-lists-v1"></script>
+    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=recurring-month-picker-v2"></script>
     <script src="src/adapters/ui/dom/pro-remuneration-screen.js?v=additional-transfer-v18"></script>
     <script src="src/adapters/ui/dom/wealth-screen.js"></script>
     <script src="src/adapters/ui/dom/account-editors.js?v=professional-type-v2"></script>
@@ -345,7 +345,8 @@
       <fieldset id="recurring-months-field" class="recurring-months-field"><legend>Mois concernés</legend><div class="recurring-months-grid">
         <label><input type="checkbox" name="recurring-month-option" value="1"> Janvier</label><label><input type="checkbox" name="recurring-month-option" value="2"> Février</label><label><input type="checkbox" name="recurring-month-option" value="3"> Mars</label><label><input type="checkbox" name="recurring-month-option" value="4"> Avril</label><label><input type="checkbox" name="recurring-month-option" value="5"> Mai</label><label><input type="checkbox" name="recurring-month-option" value="6"> Juin</label><label><input type="checkbox" name="recurring-month-option" value="7"> Juillet</label><label><input type="checkbox" name="recurring-month-option" value="8"> Août</label><label><input type="checkbox" name="recurring-month-option" value="9"> Septembre</label><label><input type="checkbox" name="recurring-month-option" value="10"> Octobre</label><label><input type="checkbox" name="recurring-month-option" value="11"> Novembre</label><label><input type="checkbox" name="recurring-month-option" value="12"> Décembre</label>
       </div></fieldset>
-      <div id="recurring-range-fields" class="form-row"><label>À partir du mois<select id="recurring-edit-start-month" lang="fr-FR"><option value="">Dès maintenant</option></select></label><label>Jusqu’au mois<select id="recurring-edit-end-month" lang="fr-FR"><option value="">Sans date de fin</option></select></label></div>
+      <div id="recurring-range-fields" class="form-row"><label>À partir du mois<input id="recurring-edit-start-month" type="month" lang="fr-FR"></label><label>Jusqu’au mois<input id="recurring-edit-end-month" type="month" lang="fr-FR"></label></div>
+      <p id="recurring-range-help" class="form-help" hidden>Choisissez un mois et une année dans le calendrier. Laissez le début vide pour démarrer dès maintenant et la fin vide pour une récurrence sans limite.</p>
       <div id="recurring-once-field"><label>Date de l’opération<input id="recurring-edit-once-date" type="date" lang="fr-FR"></label></div>
       <label class="recurring-enabled-label"><input id="recurring-edit-enabled" type="checkbox" checked> Récurrence active</label>
       <p class="form-help">Changer ou supprimer ce modèle ne modifie pas les opérations déjà générées. Un montant vide empêche la génération tant qu’il n’est pas renseigné.</p>
