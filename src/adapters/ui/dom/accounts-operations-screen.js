@@ -183,6 +183,25 @@ function updateRecurringEditorFields(){
   $('recurring-once-field').hidden=frequency!=='once';
   $('recurring-range-fields').hidden=frequency!=='monthly';
 }
+function fillRecurringMonthSelect(id,selected=''){
+  const select=$(id);
+  const emptyLabel=id==='recurring-edit-start-month'?'Dès maintenant':'Sans date de fin';
+  const currentYear=new Date().getFullYear();
+  const years=new Set(Array.from({length:21},(_,index)=>currentYear-10+index));
+  const selectedYear=Number(String(selected).slice(0,4));
+  if(Number.isInteger(selectedYear)&&selectedYear>0)years.add(selectedYear);
+  const formatter=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+  const options=['<option value="">'+emptyLabel+'</option>'];
+  [...years].sort((a,b)=>a-b).forEach(year=>{
+    for(let month=0;month<12;month++){
+      const value=year+'-'+String(month+1).padStart(2,'0');
+      const label=formatter.format(new Date(Date.UTC(year,month,1)));
+      options.push('<option value="'+value+'">'+label.charAt(0).toLocaleUpperCase('fr-FR')+label.slice(1)+'</option>');
+    }
+  });
+  select.innerHTML=options.join('');
+  select.value=selected||'';
+}
 function openRecurringEditor(id=null){
   const template=id?(state.recurringTemplates||[]).find(t=>t.id===id):null;
   if(id&&!template)return;
@@ -203,8 +222,8 @@ function openRecurringEditor(id=null){
   $('recurring-social-treatment-fields').hidden=!$('recurring-social').checked;
   $('recurring-edit-frequency').value=template?.frequency||'monthly';
   $('recurring-edit-day').value=String(template?.day||1);
-  $('recurring-edit-start-month').value=template?.startMonth||'';
-  $('recurring-edit-end-month').value=template?.endMonth||'';
+  fillRecurringMonthSelect('recurring-edit-start-month',template?.startMonth||'');
+  fillRecurringMonthSelect('recurring-edit-end-month',template?.endMonth||'');
   $('recurring-edit-once-date').value=dateInputFormat(template?.date||today());
   $('recurring-edit-enabled').checked=template?template.enabled!==false:true;
   const selectedMonths=template?.months?.length?template.months:(template?.frequency==='quarterly'?[1,4,7,10]:[Number((template?.date||today()).slice(5,7))||1]);
