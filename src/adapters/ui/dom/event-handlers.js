@@ -2,6 +2,29 @@
  * DOM event wiring and browser startup. Called by app.js after composition bindings
  * and screen adapters are available.
  */
+let marketDataRefreshPromise=null;
+function refreshMarketData(){
+  if(marketDataRefreshPromise)return marketDataRefreshPromise;
+  const buttons=['stocks-refresh','crypto-refresh','opportunities-refresh'].map(id=>$(id)).filter(Boolean);
+  buttons.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true');});
+  marketDataRefreshPromise=(async()=>{
+    const [stocks,crypto]=await Promise.all([loadStockPrices(),loadCryptoPrices()]);
+    const totalAssets=stockHoldingCommands.findAll().filter(holding=>!isManualValueHolding(holding)).length+(state.cryptoHoldings||[]).filter(holding=>holding.coingeckoId).length;
+    const issues=[stocks?.status==='partial'||stocks?.status==='error',crypto?.status==='partial'||crypto?.status==='error',Boolean(stockFx.error)].filter(Boolean).length;
+    if(!totalAssets)showToast('Aucune action ou crypto à actualiser.');
+    else if(issues)showToast('Actualisation terminée avec des prix indisponibles. Consultez le statut des cours dans Actions et Crypto.');
+    else showToast('Les cours des actions et les prix des cryptos ont été actualisés.',true);
+    return {stocks,crypto};
+  })().catch(error=>{
+    console.error('Market data refresh failed',error);
+    showToast('Actualisation des cours impossible. Vérifiez le réseau puis réessayez.');
+    return {status:'error',error};
+  }).finally(()=>{
+    buttons.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');});
+    marketDataRefreshPromise=null;
+  });
+  return marketDataRefreshPromise;
+}
 function initializeDomEventHandlers() {
   initializeFrenchDatePickers();
   const themeButton=$('theme-toggle');
@@ -182,7 +205,7 @@ function initializeDomEventHandlers() {
     catch(error){cloudMessage(error.message||'Déconnexion impossible.');}
   });
   $('crypto-add').addEventListener('click',()=>openCryptoEditor());
-  $('crypto-refresh').addEventListener('click',loadCryptoPrices);
+  $('crypto-refresh').addEventListener('click',refreshMarketData);
   ['crypto-sort'].forEach(id=>$(id).addEventListener('change',()=>{try{localStorage.removeItem(MARKET_SORT_KEYS.crypto);}catch(_){}renderCrypto();}));
   $('crypto-search').addEventListener('input',renderCrypto);
   $('crypto-coin-search').addEventListener('input',event=>{
@@ -255,12 +278,12 @@ function initializeDomEventHandlers() {
     if(coingeckoId&&cryptoPrices.values[coingeckoId]===undefined)loadCryptoPrices();
   });
   $('stocks-add').addEventListener('click',()=>openStockEditor());
-  $('stocks-refresh').addEventListener('click',loadStockPrices);
+  $('stocks-refresh').addEventListener('click',refreshMarketData);
   
   $('opportunities-refresh').addEventListener('click',()=>{
     Object.keys(opportunityHistoryAttempts).forEach(key=>delete opportunityHistoryAttempts[key]);
     Object.keys(opportunityHistoryErrors).forEach(key=>delete opportunityHistoryErrors[key]);
-    loadCryptoPrices();loadStockPrices();renderOpportunities();
+    refreshMarketData();renderOpportunities();
   });
   $('opportunity-chart-asset').addEventListener('change',()=>{
     const select=$('opportunity-chart-asset');
