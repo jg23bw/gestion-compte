@@ -134,48 +134,55 @@ async function refreshStockFx(currencies){
   }
 }
 async function loadStockPrices(){
-  const ids=[...new Set(stockHoldingCommands.findAll().filter(h=>!isManualValueHolding(h)).map(h=>h.priceId).filter(Boolean))];
+  if(stockPrices.loading)return stockPrices.request;
+  const holdings=stockHoldingCommands.findAll().filter(h=>!isManualValueHolding(h));
+  const ids=[...new Set(holdings.map(h=>h.priceId).filter(Boolean))];
   if(!ids.length){
     stockPrices.error='';
     stockPrices.loading=false;
     renderStocks();
-    return;
+    return {status:'empty',count:0};
   }
-  if(stockPrices.loading)return;
   stockPrices.loading=true;
   stockPrices.error='';
   renderStocks();
   const currencies=[...new Set(stockHoldingCommands.findAll().map(h=>normalizeStockCurrency(h.currency)).filter(code=>code!=='EUR'))];
-  const fxTask=refreshStockFx(currencies);
-  const values={};
-  let successCount=0,lastError=null;
-  const queue=[...ids];
-  const worker=async()=>{
-    while(queue.length){
-      const priceId=queue.shift();
-      try{
-        const price=await fetchStockNativePrice(priceId);
-        if(Number.isFinite(price)&&price>0){values[priceId]=price;successCount++;}
-      }catch(error){lastError=error;console.warn('Cours action indisponible pour '+priceId,error);}
+  const request=(async()=>{
+    const fxTask=refreshStockFx(currencies);
+    const values={},failed=[];
+    let cursor=0;
+    const worker=async()=>{
+      while(cursor<ids.length){
+        const priceId=ids[cursor++];
+        try{
+          const price=await fetchStockNativePrice(priceId);
+          if(Number.isFinite(price)&&price>0)values[priceId]=price;
+          else failed.push(priceId);
+        }catch(error){failed.push(priceId);console.warn('Cours Yahoo indisponible pour '+priceId,error);}
+      }
+    };
+    try{
+      await Promise.all([fxTask,...Array.from({length:Math.min(3,ids.length)},worker)]);
+      const successCount=Object.keys(values).length;
+      if(successCount){
+        stockPrices.values={...stockPrices.values,...values};
+        stockPrices.updatedAt=Date.now();
+        try{localStorage.setItem(STOCK_PRICE_CACHE_KEY,JSON.stringify({values:stockPrices.values,updatedAt:stockPrices.updatedAt}));}catch(error){}
+      }
+      if(failed.length)stockPrices.error=successCount
+        ?'Actualisation partielle : '+failed.length+' cours indisponible(s), valeurs précédentes conservées.'
+        :'Aucun cours reçu de Yahoo Finance.';
+      return {status:failed.length?(successCount?'partial':'error'):'updated',count:successCount,failed:failed.length};
+    }catch(error){
+      stockPrices.error=error.message||'Actualisation des cours impossible.';
+      return {status:'error',count:0,failed:ids.length};
+    }finally{
+      stockPrices.loading=false;
+      renderStocks();renderDashboard();renderOpportunities();renderAccounts();
     }
-  };
-  try{
-    // Un seul appel fournisseur à la fois : évite les rafales qui déclenchent des HTTP 429.
-    await Promise.all([fxTask,worker()]);
-    if(successCount){
-      stockPrices.values={...stockPrices.values,...values};
-      stockPrices.updatedAt=Date.now();
-      try{localStorage.setItem(STOCK_PRICE_CACHE_KEY,JSON.stringify({values:stockPrices.values,updatedAt:stockPrices.updatedAt}));}catch(error){}
-    }else{
-      stockPrices.error=lastError?.message||'aucun cours reçu de StockAnalysis';
-    }
-  }finally{
-    stockPrices.loading=false;
-    renderStocks();
-    renderDashboard();
-    renderOpportunities();
-    renderAccounts();
-  }
+  })();
+  stockPrices.request=request;
+  try{return await request;}finally{if(stockPrices.request===request)stockPrices.request=null;}
 }
 function renderStocks(){
   if(!$('stocks-rows'))return;
@@ -246,7 +253,7 @@ function renderStocks(){
     else if(stockFx.error){priceStatus.textContent='Taux de change indisponible : '+stockFx.error;priceStatus.classList.add('is-error');}
     else if(stockPrices.updatedAt){
       const fxLabel=currenciesNeedFx(holdings)?' · conversion ExchangeRate-API':'';
-      priceStatus.textContent='Cours actualisés à '+cryptoTimeLabel(stockPrices.updatedAt)+' · source StockAnalysis'+fxLabel;
+      priceStatus.textContent='Cours actualisés à '+cryptoTimeLabel(stockPrices.updatedAt)+' · source Yahoo Finance'+fxLabel;
       priceStatus.classList.remove('is-error');
     }
     else{priceStatus.textContent='Cours pas encore chargés.';priceStatus.classList.remove('is-error');}

@@ -39,7 +39,7 @@ function stockCatalogResults(query){
   return STOCK_ISIN_CATALOG.filter(item=>item.isin===q||item.symbol===q||item.name.toUpperCase().includes(q)).map(item=>({id:item.priceId,priceId:item.priceId,isin:item.isin,s:item.symbol,n:item.name,st:item.kind,market:item.market,currency:item.currency}));
 }
 const stockSearch={timer:null,seq:0,results:[]};
-const stockPrices={values:{},updatedAt:0,error:'',loading:false};
+const stockPrices={values:{},updatedAt:0,error:'',loading:false,request:null};
 const stockFx={rates:{EUR:1},updatedAt:0,error:'',loading:false};
 
 const $ = id => document.getElementById(id);
@@ -107,7 +107,7 @@ function undoLastAction(){
 
 const cloud = {client:null,session:null,user:null,syncTimer:null,isApplyingCloud:false,isSyncing:false,syncAgain:false,loadedUserId:null,pendingDeletes:new Set(),pendingTemplateDeletes:new Set(),pendingCryptoDeletes:new Set(),pendingAccountDeletes:new Set(),accountTypesDirty:false,accountPledgesDirty:false,stockHoldingsDirty:false,authReady:false};
 let cryptoTableReady=null;
-const cryptoPrices={values:{},images:{},market:{},history:{},updatedAt:0,error:'',loading:false,fallback:false};
+const cryptoPrices={values:{},images:{},market:{},history:{},updatedAt:0,error:'',loading:false,fallback:false,request:null};
 function cloudMessage(message){const el=$('cloud-message');if(el)el.textContent=message||'';}
 function frenchAuthError(error){
   const message=String(error?.message||'').trim();

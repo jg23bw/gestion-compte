@@ -41,16 +41,16 @@ function hydrateCryptoPrices(){
   }catch(error){console.warn('Cache des prix crypto illisible',error);}
 }
 async function loadCryptoPrices(){
+  if(cryptoPrices.loading)return cryptoPrices.request;
   const holdings=(state.cryptoHoldings||[]).filter(h=>h.coingeckoId);
   const ids=[...new Set(holdings.map(h=>h.coingeckoId))];
   const symbols={};
   holdings.forEach(h=>{const symbol=String(h.symbol||'').trim().toUpperCase();if(symbol&&!symbols[h.coingeckoId])symbols[h.coingeckoId]=symbol;});
-  if(!ids.length){renderCrypto();return;}
-  if(cryptoPrices.loading)return;
+  if(!ids.length){cryptoPrices.error='';cryptoPrices.loading=false;renderCrypto();return {status:'empty',count:0};}
   cryptoPrices.loading=true;
   cryptoPrices.error='';
   renderCrypto();
-  try{
+  const request=(async()=>{try{
     let values={},images={},sourceError='',fallbackUsed=false;
     try{
       const payload=await stockFunction('crypto-market',{ids,symbols});
@@ -78,16 +78,21 @@ async function loadCryptoPrices(){
     cryptoPrices.values={...cryptoPrices.values,...values};
     cryptoPrices.images={...cryptoPrices.images,...images};
     cryptoPrices.updatedAt=Date.now();
+    cryptoPrices.error=unresolved.length?'Actualisation partielle : '+unresolved.length+' prix indisponible(s), valeurs précédentes conservées.':'';
     try{localStorage.setItem(CRYPTO_PRICE_CACHE_KEY,JSON.stringify({values:cryptoPrices.values,images:cryptoPrices.images,market:cryptoPrices.market,history:cryptoPrices.history,updatedAt:cryptoPrices.updatedAt}));}catch(error){}
+    return {status:unresolved.length?'partial':'updated',count:Object.keys(values).length,failed:unresolved.length,fallbackUsed};
   }catch(error){
     console.error('Crypto price fetch failed',error);
     cryptoPrices.error=error.message||'prix indisponible';
+    return {status:'error',count:0,failed:ids.length};
   }finally{
     cryptoPrices.loading=false;
     renderCrypto();
     renderDashboard();
     renderOpportunities();
-  }
+  }})();
+  cryptoPrices.request=request;
+  try{return await request;}finally{if(cryptoPrices.request===request)cryptoPrices.request=null;}
 }
 function renderCrypto(){
   if(!$('crypto-rows'))return;

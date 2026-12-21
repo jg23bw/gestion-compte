@@ -11,6 +11,15 @@ const STOCK_SEARCH_URL = "https://stockanalysis.com/api/search";
 const COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/";
 const STOCK_CHART_URL = "https://stockanalysis.com/api/charts/a/";
 const YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
+const YAHOO_EXCHANGE_SUFFIX: Record<string, string> = {
+  EPA: "PA", AMS: "AS", BRU: "BR", LIS: "LS", ETR: "DE", FRA: "F", VIE: "VI",
+  BIT: "MI", MIL: "MI", BME: "MC", MCE: "MC", ATH: "AT", HEL: "HE", LON: "L",
+  SWX: "SW", TYO: "T", HKG: "HK", SHA: "SS", SHE: "SZ", TSX: "TO", CVE: "V",
+  NEO: "NE", ASX: "AX", NZX: "NZ", OSL: "OL", STO: "ST", CPH: "CO", WSE: "WA",
+  PRG: "PR", PRA: "PR", BUD: "BD", IST: "IS", TLV: "TA", NSE: "NS", BSE: "BO",
+  KRX: "KS", TPE: "TW", SGX: "SI", JSE: "JO", BVMF: "SA", BMV: "MX", BCBA: "BA",
+  BKK: "BK",
+};
 const COINBASE_PRICE_URL = "https://api.coinbase.com/v2/prices/";
 const CRYPTO_HISTORY_TTL = 6 * 60 * 60 * 1000;
 const CRYPTO_HISTORY_CACHE: Map<string, { expires: number; points: HistoryPoint[] }> = new Map();
@@ -200,31 +209,47 @@ async function fetchCryptoHistoryFromCoinGecko(id: string, days: number): Promis
   return { points };
 }
 
+function yahooSymbolForStockId(id: string): string | null {
+  const separator = id.indexOf("-");
+  const exchange = separator < 0 ? "US" : id.slice(0, separator).toUpperCase();
+  const symbol = separator < 0 ? id.trim() : id.slice(separator + 1).trim();
+  if (!/^[A-Za-z0-9.^=_-]{1,32}$/.test(symbol)) return null;
+  const suffix = YAHOO_EXCHANGE_SUFFIX[exchange];
+  if (["US", "NASDAQ", "NYSE", "AMEX", "BATS", "OTC"].includes(exchange)) return symbol.toUpperCase();
+  return suffix ? symbol.toUpperCase() + "." + suffix : null;
+}
+
 async function fetchStockPrice(id: string) {
-  let lastStatus = 0;
-  for (const period of ["1D", "1Y"]) {
-    const response = await fetch(STOCK_CHART_URL + encodeURIComponent(id) + "/" + period + "/l", {
-      headers: UPSTREAM_HEADERS,
-      cache: "no-store",
-    });
-    lastStatus = response.status;
-    if (!response.ok) {
-      if (response.status === 429) {
-        return json({ error: "limite de requêtes StockAnalysis atteinte, réessayez dans une minute" }, 429);
-      }
-      continue;
-    }
-    const payload = await response.json().catch(() => null);
-    const rows = Array.isArray(payload?.data) ? payload.data : [];
-    for (let index = rows.length - 1; index >= 0; index--) {
-      const price = Number(rows[index]?.c);
-      if (Number.isFinite(price) && price > 0) return json({ price, period, id });
+  const symbol = yahooSymbolForStockId(id);
+  if (!symbol) return json({ error: "Marché non pris en charge pour cette cotation Yahoo Finance." }, 422);
+  const url = YAHOO_CHART_URL + encodeURIComponent(symbol) + "?range=1d&interval=1m&includePrePost=true";
+  const response = await fetch(url, { headers: UPSTREAM_HEADERS, cache: "no-store" });
+  if (!response.ok) {
+    return json({ error: response.status === 429
+      ? "Yahoo Finance limite temporairement les demandes de cours. Réessayez dans une minute."
+      : "Yahoo Finance n’a pas fourni le cours de " + symbol + " (HTTP " + response.status + ")." }, response.status === 429 ? 429 : 502);
+  }
+  const payload = await response.json().catch(() => null);
+  const result = payload?.chart?.result?.[0];
+  if (!result) return json({ error: "Yahoo Finance n’a renvoyé aucun cours pour " + symbol + "." }, 502);
+  const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
+  const closes = Array.isArray(result?.indicators?.quote?.[0]?.close) ? result.indicators.quote[0].close : [];
+  let price = 0, quoteTime = 0;
+  for (let index = Math.min(timestamps.length, closes.length) - 1; index >= 0; index--) {
+    const candidate = Number(closes[index]);
+    if (Number.isFinite(candidate) && candidate > 0) {
+      price = candidate;
+      quoteTime = Number(timestamps[index]) * 1000;
+      break;
     }
   }
-  return json(
-    { error: lastStatus ? "aucun cours reçu de StockAnalysis (HTTP " + lastStatus + ")" : "aucun cours reçu de StockAnalysis" },
-    lastStatus === 429 ? 429 : 502,
-  );
+  const meta = result.meta ?? {};
+  if (!(price > 0)) {
+    price = Number(meta.regularMarketPrice);
+    quoteTime = Number(meta.regularMarketTime) * 1000;
+  }
+  if (!Number.isFinite(price) || price <= 0) return json({ error: "Aucun cours valide reçu de Yahoo Finance pour " + symbol + "." }, 502);
+  return json({ price, id, symbol, currency: String(meta.currency ?? "").toUpperCase(), quoteTime, source: "yahoo-finance" });
 }
 
 Deno.serve(async (req) => {

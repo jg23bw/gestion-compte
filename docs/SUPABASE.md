@@ -55,7 +55,7 @@ La taille des métadonnées Auth est limitée par Supabase ; ce stockage convien
 
 ### Fonction Edge `stock-data`
 
-La fonction `supabase/functions/stock-data/index.ts` relaie les appels publics à StockAnalysis et à CoinGecko. Elle évite les blocages CORS rencontrés lorsque le navigateur appelle directement ces services depuis GitHub Pages. Elle accepte uniquement `POST`, vérifie la session Supabase via `auth/v1/user`, puis interroge les sources externes. Actions disponibles : `search` (`{query}`), `price` (`{id}`), `history` (`{id, period}`), `crypto-market` (`{ids}`) et `crypto-history` (`{id, symbol, days}`). Elle ne lit ni n’écrit aucune table Supabase et ne nécessite aucune migration SQL.
+La fonction `supabase/functions/stock-data/index.ts` relaie les appels publics à StockAnalysis, Yahoo Finance et CoinGecko. Elle évite les blocages CORS rencontrés lorsque le navigateur appelle directement ces services depuis GitHub Pages. Elle accepte uniquement `POST`, vérifie la session Supabase via `auth/v1/user`, puis interroge les sources externes. Les recherches et historiques d’actions utilisent StockAnalysis ; les cours instantanés sont obtenus via Yahoo Finance, avec correspondance entre le code de place interne et le symbole Yahoo. Actions disponibles : `search` (`{query}`), `price` (`{id}`), `history` (`{id, period}`), `crypto-market` (`{ids}`) et `crypto-history` (`{id, symbol, days}`). Elle ne lit ni n’écrit aucune table Supabase et ne nécessite aucune migration SQL.
 
 Pour `crypto-history`, la fonction tente d’abord la paire `SYMBOLE-EUR` de Yahoo Finance, dont les quotas sont bien plus larges que l’API publique CoinGecko. Si la paire est absente ou n’est pas libellée en euros, elle retombe sur CoinGecko (`/coins/{id}/market_chart?vs_currency=eur`). L’historique réussi est mis en cache en mémoire de l’instance pendant 6 heures. Un HTTP 429 de CoinGecko suspend les appels CoinGecko pendant 60 secondes. Ces mécanismes évitent la rafale d’erreurs « fournisseur temporairement limité » sur l’écran Opportunités.
 
@@ -72,6 +72,8 @@ Déploiement sur le projet Supabase lié :
 ```sh
 supabase functions deploy stock-data
 ```
+
+Le changement de fournisseur des cours d’actions ne devient actif qu’après ce déploiement. Yahoo Finance et Apple Stocks peuvent différer selon la place de cotation, les horaires de séance et les délais de diffusion ; Yahoo Finance est utilisé comme source cohérente, sans garantie de parité exacte avec Apple Stocks.
 
 Vérifications déjà effectuées : pré-vol `OPTIONS` en `200` avec les en-têtes CORS, `POST` sans jeton en `401`, recherche `LVMH` et cours `AAPL`, `EPA-MC` et `LON-SHEL` en `200` depuis la session GitHub Pages.
 
