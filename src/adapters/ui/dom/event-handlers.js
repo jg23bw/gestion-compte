@@ -136,7 +136,7 @@ function initializeDomEventHandlers() {
       if(selected>1){showToast('Choisissez une seule classification : Provision, TVA ou URSSAF.');return;}
       if($('recurring-provision').checked)professionalCategory='provision';
       if($('recurring-vat').checked){professionalCategory='vat';professionalTreatment=document.querySelector('input[name="recurring-vat-treatment"]:checked')?.value||null;if(!professionalTreatment){showToast('Précisez si la TVA est une provision ou un paiement effectif.');return;}}
-      if($('recurring-social').checked){professionalCategory='social';professionalTreatment=document.querySelector('input[name="recurring-social-treatment"]:checked')?.value||null;if(!professionalTreatment){showToast('Précisez si les cotisations URSSAF sont une provision ou un paiement effectif.');return;}}
+      if($('recurring-social').checked){professionalCategory='social';professionalTreatment=document.querySelector('input[name="recurring-social-treatment"]:checked')?.value||null;if(!professionalTreatment){showToast('Précisez si l’URSSAF est une provision ou un paiement effectif.');return;}}
     }
     const record={...(existing||{}),id:id||crypto.randomUUID(),accountId,label,amount,professionalCategory,professionalTreatment,frequency,day:frequency==='once'?Number(date.slice(8,10)):day,months:frequency==='quarterly'||frequency==='annual'?months:[],startMonth,endMonth,date:frequency==='once'?date:undefined,enabled:$('recurring-edit-enabled').checked};
     prepareUndo();
@@ -409,7 +409,7 @@ function initializeDomEventHandlers() {
       if($('transaction-social').checked){
         professionalCategory='social';
         professionalTreatment=document.querySelector('input[name="transaction-social-treatment"]:checked')?.value||null;
-        if(!professionalTreatment){showToast('Précisez si les cotisations URSSAF sont une provision ou un paiement effectif.');return;}
+        if(!professionalTreatment){showToast('Précisez si l’URSSAF est une provision ou un paiement effectif.');return;}
       }
     }
     const professionalOperationType=isProfessional && $('transaction-professional-operation-type').value==='invoice' ? 'invoice' : null;

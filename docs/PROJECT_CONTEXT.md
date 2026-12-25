@@ -676,3 +676,4 @@ Le cache CSS est versionné dans `index.html` sous `design-system-v1`. Les ident
 - Deux cartes permettent de reporter la provision URSSAF totale et le virement maximal dans les opérations existantes. Le report est confirmé avant modification et reste limité aux lignes non pointées du cycle de la facture courante.
 - Si aucune ligne ou plusieurs lignes correspondent, le report est désactivé. Les récurrences ne sont pas modifiées par ce report, qui porte sur l’opération sélectionnée.
 - Le détail du coût supplémentaire affiche l’addition du complément de virement et de la provision URSSAF supplémentaire. Les montants sont recalculés après modification des opérations.
+- Les libellés de l’interface utilisent « URSSAF ». Le calcul de la provision à reporter affiche l’addition de l’URSSAF de base et de l’URSSAF supplémentaire. Les libellés des opérations enregistrées sont conservés.

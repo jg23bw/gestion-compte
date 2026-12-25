@@ -2678,6 +2678,8 @@ html[data-theme="dark"] .settings-field select{border-color:#35435a;background:#
 @media(max-width:580px){.date-picker-popover{width:min(330px,calc(100vw - 52px))}}
 
 .pro-report-help{font-size:11px;line-height:1.5;color:#68758a;margin:5px 0 10px}
+.pro-report-equation{margin-top:12px}
+.pro-report-equation h4{font-size:12px;margin:0 0 7px;color:inherit}
 .pro-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pro-report-card,.pro-cost-equation article{border:1px solid var(--report-border,#e0e6ef);border-radius:10px;padding:12px;background:var(--report-bg,#f7f9fc);min-width:0}
 .pro-report-card.is-social,.pro-cost-equation .is-social{--report-border:#efc998;--report-bg:#fff5e8;--report-ink:#94500d}
