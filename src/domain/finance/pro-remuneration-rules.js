@@ -198,9 +198,13 @@
     const pastCharges = roundMoney(pastChargeItems.reduce((sum, item) => sum + item.amount, 0));
     const futureCharges = roundMoney(futureChargeItems.reduce((sum, item) => sum + item.amount, 0));
     const availableResult = roundMoney(turnover - pastCharges);
-    const theoreticalRemuneration = availableResult > 0 ? roundMoney(availableResult / (1 + rate / 100)) : 0;
-    const theoreticalSocialProvision = roundMoney(theoreticalRemuneration * rate / 100);
-    const theoreticalTransfer = Math.max(0, roundMoney(theoreticalRemuneration - futureCharges));
+    // In the IS estimate, future business expenses reduce the amount available
+    // for both remuneration and URSSAF. The projected balance already includes
+    // those expenses when the cash supplement is calculated below.
+    const remunerationBudget = Math.max(0, roundMoney(availableResult - futureCharges));
+    const theoreticalTransfer = Math.floor(remunerationBudget * 100 / (1 + rate / 100) + 1e-8) / 100;
+    const theoreticalRemuneration = theoreticalTransfer;
+    const theoreticalSocialProvision = roundMoney(theoreticalTransfer * rate / 100);
     const normalizedCashBalance = cashBalance !== null && cashBalance !== undefined && cashBalance !== '' && Number.isFinite(Number(cashBalance)) ? roundMoney(cashBalance) : null;
     const normalizedProfessionalAdjustedBalance = professionalAdjustedBalance !== null && professionalAdjustedBalance !== undefined
       && professionalAdjustedBalance !== '' && Number.isFinite(Number(professionalAdjustedBalance))
@@ -233,8 +237,8 @@
 
     let additionalTransferAmount = 0;
     let transferAmount = theoreticalTransfer;
-    let remuneration = theoreticalRemuneration;
-    let socialProvision = theoreticalSocialProvision;
+    let remuneration = 0;
+    let socialProvision = 0;
     let cashRemaining = normalizedProfessionalAdjustedBalance;
     if (canOptimizeCash) {
       let low = 0;
@@ -270,7 +274,7 @@
     // Les virements déjà saisis sont des mouvements historiques : ils ne
     // constituent jamais la base du virement recommandé.
     transferAmount = roundMoney(theoreticalTransfer + additionalTransferAmount);
-    const transferBeforeFloor = roundMoney(theoreticalRemuneration - futureCharges);
+    const transferBeforeFloor = roundMoney(availableResult - futureCharges);
 
     return {
       accountId, previousInvoiceDate, invoiceDate, futurePeriodEndDate, caHt: roundMoney(turnover),

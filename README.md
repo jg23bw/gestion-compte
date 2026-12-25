@@ -136,8 +136,8 @@ Le serveur MCP personnel et l’ajout rapide sont décrits dans [docs/mcp-transa
 Le simulateur est un outil indicatif de pilotage de trésorerie, pas un calcul de résultat fiscal ou de cotisations définitives. Pour chaque facture encaissée, il calcule :
 - charges passées : débits professionnels pointés entre la date de la facture précédente (exclue) et la date de la facture actuelle (incluse), hors virements entre comptes ;
 - résultat disponible : CA HT saisi − charges passées ;
-- rémunération estimée : résultat disponible positif ÷ (1 + taux de cotisations / 100), taux initial de 45 % ;
-- provision URSSAF : rémunération estimée × taux ;
-- virement estimé : rémunération estimée − charges futures non pointées dans le cycle mensuel suivant (jusqu’à la même date le mois suivant, ou le dernier jour du mois si nécessaire), hors opérations classées URSSAF/sociales.
+- pour une EURL à l’IS, virement de base estimé : résultat disponible après charges futures, divisé par (1 + taux URSSAF / 100), avec un minimum de zéro ;
+- provision URSSAF de base : virement de base × taux, initialement 45 % ; un complément de virement peut être proposé selon la trésorerie, avec sa provision URSSAF supplémentaire ;
+- les charges sont reprises pour leur montant saisi. La TVA récupérable et l’impôt sur les sociétés ne sont pas calculés séparément.
 
 La première simulation demande la date de la facture précédente ; les suivantes la reprennent de la dernière simulation enregistrée pour le compte. Les détails des charges retenues sont conservés dans chaque simulation. L’historique est stocké dans les métadonnées privées Supabase Auth sous `user_metadata.proRemunerationSimulations`, sans migration SQL. Le contrôle de trésorerie restante suppose que l’encaissement HT correspondant est également saisi comme opération pointée dans le compte professionnel.
