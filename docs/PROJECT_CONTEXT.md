@@ -670,3 +670,9 @@ Le cache CSS est versionné dans `index.html` sous `design-system-v1`. Les ident
 - L’interface affiche les détails des charges, les alertes en cas de résultat négatif ou de charges futures supérieures à la rémunération, et une estimation de trésorerie restante après virement et charges futures. Cette dernière suppose que l’encaissement de la facture est aussi enregistré comme opération pointée.
 - Les simulations et leurs détails sont conservés dans les métadonnées privées Supabase Auth (`user_metadata.proRemunerationSimulations`) ; aucune migration SQL n’est requise. Les simulations enregistrées antérieurement restent des instantanés historiques.
 - Tests unitaires de non-régression dans `tests/unit/finance/pro-remuneration-rules.test.js`, notamment sur des factures successives, le pointage mixte et les opérations à date identique. Le test navigateur et la persistance sur un compte Supabase réel restent à effectuer.
+
+## Report des montants du compte professionnel
+
+- Deux cartes permettent de reporter la provision URSSAF totale et le virement maximal dans les opérations existantes. Le report est confirmé avant modification et reste limité aux lignes non pointées du cycle de la facture courante.
+- Si aucune ligne ou plusieurs lignes correspondent, le report est désactivé. Les récurrences ne sont pas modifiées par ce report, qui porte sur l’opération sélectionnée.
+- Le détail du coût supplémentaire affiche l’addition du complément de virement et de la provision URSSAF supplémentaire. Les montants sont recalculés après modification des opérations.
