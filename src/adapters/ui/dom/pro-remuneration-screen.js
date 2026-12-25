@@ -51,6 +51,72 @@
     });
   }
 
+  const normalizeLabel = label => String(label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+  function reportTarget(result, kind) {
+    // Restrict reports to the current invoice cycle and never alter a posted row.
+    const ordered = ProRemunerationRules.chronologicalOrder(
+      (state.transactions || []).filter(item => item.accountId === result.accountId),
+      $('pro-transaction-sort')?.value || 'date-desc'
+    );
+    const invoiceIndex = ordered.findIndex(item => item.id === latestInvoicePair(result.accountId)?.currentInvoice?.id);
+    if (invoiceIndex < 0) return { count: 0 };
+    const nextInvoice = ordered.findIndex((item, index) => index > invoiceIndex && ProRemunerationRules.isInvoice(item));
+    const candidates = ordered.slice(invoiceIndex + 1, nextInvoice < 0 ? undefined : nextInvoice).filter(item => {
+      if (item.accountId !== result.accountId || item.isPaid || item.transferId || item.transferRole
+        || item.date > result.futurePeriodEndDate) return false;
+      const label = normalizeLabel(item.label);
+      if (kind === 'social') {
+        return (item.professionalCategory === 'social' && item.professionalTreatment === 'provision')
+          || ((!item.professionalCategory || item.professionalCategory === 'provision')
+            && /^provision\s+(?:charges\s+sociales|urssaf)\b/.test(label));
+      }
+      return /^vers\s+fortuneo\b/.test(label)
+        && (!item.professionalCategory || item.professionalCategory === 'personal-transfer') && Number(item.amount) <= 0;
+    });
+    return candidates.length === 1 ? { item: candidates[0] } : { count: candidates.length };
+  }
+
+  function reportCard(result, kind) {
+    const social = kind === 'social';
+    const amount = social ? result.totalSocialProvision : result.transferAmount;
+    const target = reportTarget(result, kind);
+    const item = target.item;
+    const current = item ? Math.abs(Number(item.professionalAmount ?? item.amount) || 0) : null;
+    const matches = item && Math.round(current * 100) === Math.round(amount * 100)
+      && (social ? item.professionalCategory === 'social' && item.professionalTreatment === 'provision' && Number(item.amount) === 0
+        : Math.round(Number(item.amount) * 100) === -Math.round(amount * 100));
+    const status = item
+      ? escapeHtml(item.label) + ' · ' + dateFormat(item.date) + (matches ? ' · Montant déjà à jour' : ' · Montant actuel ' + euro(current))
+      : target.count > 1 ? 'Plusieurs lignes possibles. Modifiez la ligne souhaitée dans le tableau.'
+        : 'Aucune ligne non pointée trouvée pour cette période.';
+    return '<article class="pro-report-card ' + (social ? 'is-social' : 'is-transfer') + '">'
+      + '<span>' + (social ? 'À reporter · Provision Charges sociales' : 'À reporter · Vers Fortuneo') + '</span>'
+      + '<strong>' + euro(amount) + '</strong><small>' + status + '</small>'
+      + '<button type="button" data-pro-report="' + kind + '"' + (!item || matches ? ' disabled' : '') + '>'
+      + (matches ? 'Déjà reporté' : 'Reporter dans le tableau') + '</button></article>';
+  }
+
+  function applyReport(kind) {
+    try {
+      const result = readForm();
+      const target = reportTarget(result, kind).item;
+      if (!target) { showToast('Ligne de destination introuvable ou ambiguë.'); renderPreview(); return; }
+      const amount = kind === 'social' ? result.totalSocialProvision : result.transferAmount;
+      if (!window.confirm('Reporter ' + euro(amount) + ' dans « ' + target.label + ' » du ' + dateFormat(target.date) + ' ?')) return;
+      prepareUndo();
+      const changes = kind === 'social'
+        ? { amount: 0, professionalAmount: -amount, professionalCategory: 'social', professionalTreatment: 'provision' }
+        : { amount: -amount, professionalAmount: -amount };
+      transactionCommands.save({ ...target, ...changes });
+      saveState();
+      renderAll();
+      showToast('Montant reporté dans « ' + target.label + ' ».', true);
+    } catch (error) {
+      showToast('Report impossible : ' + (error.message || 'vérifiez les données.'));
+    }
+  }
+
   function renderPreview() {
     const target = $('pro-remuneration-preview');
     if (!target) return;
@@ -62,7 +128,9 @@
     }
     try {
       const result = readForm();
-      target.innerHTML = '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
+      target.innerHTML = '<section class="pro-remuneration-group"><h3>Montants à reporter</h3><p class="pro-report-help">Vérifiez les montants puis reportez-les dans les lignes non pointées du tableau.</p><div class="pro-report-grid">'
+        + reportCard(result, 'social') + reportCard(result, 'transfer') + '</div></section>'
+        + '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Facture ' + (result.currentInvoicePaid ? 'encaissée' : 'à encaisser') + ' · TTC / CA HT</span><strong>' + euro(result.invoiceTtc) + ' / ' + euro(result.caHt) + '</strong></article>'
         + '<article><span>Dépenses de la période (hors URSSAF et TVA)</span><strong>' + euro(result.pastCharges) + '</strong></article>'
         + '<article><span>Résultat disponible</span><strong class="' + (result.availableResult < 0 ? 'negative' : '') + '">' + euro(result.availableResult) + '</strong></article>'
@@ -78,8 +146,12 @@
         + '<article><span>Provision URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article>'
         + '<article><span>Provision URSSAF totale estimée</span><strong>' + euro(result.totalSocialProvision) + '</strong></article>'
         + '<article><span>Provision TVA estimée</span><strong>' + euro(result.vatProvision) + '</strong></article>'
-        + '<article><span>Coût supplémentaire (virement + URSSAF)</span><strong>' + euro(result.remuneration) + '</strong></article>'
         + '</div></section>'
+        + '<section class="pro-remuneration-group pro-cost-breakdown"><h3>Coût du complément</h3><div class="pro-cost-equation">'
+        + '<article class="is-transfer"><span>Complément vers Fortuneo</span><strong>' + euro(result.additionalTransferAmount) + '</strong></article><b aria-hidden="true">+</b>'
+        + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
+        + '<article><span>Coût supplémentaire total</span><strong>' + euro(result.remuneration) + '</strong></article></div>'
+        + '<p class="pro-report-help">Le coût supplémentaire additionne le complément de virement et les cotisations supplémentaires.</p></section>'
         + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary><h4>Charges débitées sur la période</h4>' + detailList(result.pastChargeItems, 'Aucune charge passée retenue.') + '<h4>Charges à venir hors URSSAF, TVA et marge</h4>' + detailList(result.futureChargeItems, 'Aucune charge future retenue.') + '</details>'
         + (!result.currentInvoicePaid ? '<p class="pro-remuneration-warning">Cette facture n’est pas encore pointée comme encaissée. La rémunération est estimative ; vérifiez la trésorerie avant tout virement.</p>' : '')
         + (result.resultIsNegative ? '<p class="pro-remuneration-warning">Les charges passées dépassent le chiffre d’affaires HT : aucune rémunération n’est proposée.</p>' : '')
@@ -139,6 +211,10 @@
       + '<div id="pro-remuneration-preview" class="pro-remuneration-preview" aria-live="polite"></div>'
       + '</form></section><section class="panel pro-remuneration-history-panel"><div class="panel-heading"><div><h2>Historique des rémunérations</h2><p>Les simulations enregistrées restent consultables ici.</p></div></div><div id="pro-remuneration-history" class="pro-remuneration-history"></div></section>';
     $('pro-remuneration-form').addEventListener('input', renderPreview);
+    $('pro-remuneration-preview').addEventListener('click', event => {
+      const button = event.target.closest('[data-pro-report]');
+      if (button && !button.disabled) applyReport(button.dataset.proReport);
+    });
     $('pro-remuneration-account').addEventListener('change', event => {
       selectedAccountId = event.currentTarget.value;
       const nextPreviousDate = latestSimulation(selectedAccountId)?.invoiceDate || '';

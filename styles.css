@@ -2676,3 +2676,24 @@ html[data-theme="dark"] .settings-field select{border-color:#35435a;background:#
 :root[data-theme="dark"] .date-picker-day[aria-pressed="true"]{border-color:#42b4a2;background:#163e3a;color:#a8e8dc}
 :root[data-theme="dark"] .date-picker-day:disabled{color:#647189;background:#1a2535}
 @media(max-width:580px){.date-picker-popover{width:min(330px,calc(100vw - 52px))}}
+
+.pro-report-help{font-size:11px;line-height:1.5;color:#68758a;margin:5px 0 10px}
+.pro-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pro-report-card,.pro-cost-equation article{border:1px solid var(--report-border,#e0e6ef);border-radius:10px;padding:12px;background:var(--report-bg,#f7f9fc);min-width:0}
+.pro-report-card.is-social,.pro-cost-equation .is-social{--report-border:#efc998;--report-bg:#fff5e8;--report-ink:#94500d}
+.pro-report-card.is-transfer,.pro-cost-equation .is-transfer{--report-border:#abdcca;--report-bg:#e9f8f1;--report-ink:#116a4c}
+.pro-report-card{display:flex;flex-direction:column;gap:6px;border-color:var(--report-border);background:var(--report-bg)}
+.pro-report-card span,.pro-cost-equation span{font-size:11px;font-weight:600;color:var(--report-ink,#59677b)}
+.pro-report-card strong,.pro-cost-equation strong{font:700 19px Manrope,sans-serif;color:var(--report-ink,#303b50);overflow-wrap:anywhere}
+.pro-report-card small{font-size:10px;line-height:1.4;color:var(--report-ink,#59677b);flex:1}
+.pro-report-card button{border:1px solid var(--report-ink);border-radius:7px;padding:8px;color:var(--report-ink);background:transparent;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.pro-report-card button:disabled{opacity:.6;cursor:default}
+.pro-cost-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px}
+.pro-cost-equation article{display:flex;flex-direction:column;gap:5px;border-color:var(--report-border,#e0e6ef);background:var(--report-bg,#f7f9fc)}
+.pro-cost-equation strong{font-size:15px}
+.pro-cost-equation b{color:#718096}
+:root[data-theme="dark"] .pro-report-card.is-social,:root[data-theme="dark"] .pro-cost-equation .is-social{--report-border:#785b34;--report-bg:#352b20;--report-ink:#ffd091}
+:root[data-theme="dark"] .pro-report-card.is-transfer,:root[data-theme="dark"] .pro-cost-equation .is-transfer{--report-border:#356954;--report-bg:#19382e;--report-ink:#87dfb6}
+:root[data-theme="dark"] .pro-cost-equation article:not(.is-social):not(.is-transfer){--report-border:#35435a;--report-bg:#182337;--report-ink:#e5eaf3}
+:root[data-theme="dark"] .pro-report-help{color:#aab6c8}
+@media(max-width:580px){.pro-report-grid{grid-template-columns:1fr}.pro-cost-equation{grid-template-columns:1fr}.pro-cost-equation b{text-align:center}}
