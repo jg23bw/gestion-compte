@@ -52,6 +52,8 @@
   }
 
   const normalizeLabel = label => String(label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const reportLabel = (label, kind) => kind === 'social'
+    ? String(label || '').replace(/charges sociales|cotisations sociales/gi, 'URSSAF') : String(label || '');
 
   function reportTarget(result, kind) {
     // Restrict reports to the current invoice cycle and never alter a posted row.
@@ -87,11 +89,11 @@
       && (social ? item.professionalCategory === 'social' && item.professionalTreatment === 'provision' && Number(item.amount) === 0
         : Math.round(Number(item.amount) * 100) === -Math.round(amount * 100));
     const status = item
-      ? escapeHtml(item.label) + ' · ' + dateFormat(item.date) + (matches ? ' · Montant déjà à jour' : ' · Montant actuel ' + euro(current))
+      ? escapeHtml(reportLabel(item.label, kind)) + ' · ' + dateFormat(item.date) + (matches ? ' · Montant déjà à jour' : ' · Montant actuel ' + euro(current))
       : target.count > 1 ? 'Plusieurs lignes possibles. Modifiez la ligne souhaitée dans le tableau.'
         : 'Aucune ligne non pointée trouvée pour cette période.';
     return '<article class="pro-report-card ' + (social ? 'is-social' : 'is-transfer') + '">'
-      + '<span>' + (social ? 'À reporter · Provision Charges sociales' : 'À reporter · Vers Fortuneo') + '</span>'
+      + '<span>' + (social ? 'À reporter · Provision URSSAF' : 'À reporter · Vers Fortuneo') + '</span>'
       + '<strong>' + euro(amount) + '</strong><small>' + status + '</small>'
       + '<button type="button" data-pro-report="' + kind + '"' + (!item || matches ? ' disabled' : '') + '>'
       + (matches ? 'Déjà reporté' : 'Reporter dans le tableau') + '</button></article>';
@@ -103,7 +105,7 @@
       const target = reportTarget(result, kind).item;
       if (!target) { showToast('Ligne de destination introuvable ou ambiguë.'); renderPreview(); return; }
       const amount = kind === 'social' ? result.totalSocialProvision : result.transferAmount;
-      if (!window.confirm('Reporter ' + euro(amount) + ' dans « ' + target.label + ' » du ' + dateFormat(target.date) + ' ?')) return;
+      if (!window.confirm('Reporter ' + euro(amount) + ' dans « ' + reportLabel(target.label, kind) + ' » du ' + dateFormat(target.date) + ' ?')) return;
       prepareUndo();
       const changes = kind === 'social'
         ? { amount: 0, professionalAmount: -amount, professionalCategory: 'social', professionalTreatment: 'provision' }
@@ -111,7 +113,7 @@
       transactionCommands.save({ ...target, ...changes });
       saveState();
       renderAll();
-      showToast('Montant reporté dans « ' + target.label + ' ».', true);
+      showToast('Montant reporté dans « ' + reportLabel(target.label, kind) + ' ».', true);
     } catch (error) {
       showToast('Report impossible : ' + (error.message || 'vérifiez les données.'));
     }
@@ -129,7 +131,12 @@
     try {
       const result = readForm();
       target.innerHTML = '<section class="pro-remuneration-group"><h3>Montants à reporter</h3><p class="pro-report-help">Vérifiez les montants puis reportez-les dans les lignes non pointées du tableau.</p><div class="pro-report-grid">'
-        + reportCard(result, 'social') + reportCard(result, 'transfer') + '</div></section>'
+        + reportCard(result, 'social') + reportCard(result, 'transfer') + '</div>'
+        + '<div class="pro-report-equation"><h4>Calcul de la provision URSSAF à reporter</h4><div class="pro-cost-equation">'
+        + '<article class="is-social"><span>URSSAF de base</span><strong>' + euro(result.theoreticalSocialProvision) + '</strong></article><b aria-hidden="true">+</b>'
+        + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
+        + '<article class="is-social"><span>Provision URSSAF totale</span><strong>' + euro(result.totalSocialProvision) + '</strong></article></div>'
+        + '<p class="pro-report-help">La provision à reporter additionne l’URSSAF de base et l’URSSAF supplémentaire.</p></div></section>'
         + '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Facture ' + (result.currentInvoicePaid ? 'encaissée' : 'à encaisser') + ' · TTC / CA HT</span><strong>' + euro(result.invoiceTtc) + ' / ' + euro(result.caHt) + '</strong></article>'
         + '<article><span>Dépenses de la période (hors URSSAF et TVA)</span><strong>' + euro(result.pastCharges) + '</strong></article>'
@@ -151,12 +158,12 @@
         + '<article class="is-transfer"><span>Complément vers Fortuneo</span><strong>' + euro(result.additionalTransferAmount) + '</strong></article><b aria-hidden="true">+</b>'
         + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
         + '<article><span>Coût supplémentaire total</span><strong>' + euro(result.remuneration) + '</strong></article></div>'
-        + '<p class="pro-report-help">Le coût supplémentaire additionne le complément de virement et les cotisations supplémentaires.</p></section>'
+        + '<p class="pro-report-help">Le coût supplémentaire additionne le complément de virement et l’URSSAF supplémentaire.</p></section>'
         + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary><h4>Charges débitées sur la période</h4>' + detailList(result.pastChargeItems, 'Aucune charge passée retenue.') + '<h4>Charges à venir hors URSSAF, TVA et marge</h4>' + detailList(result.futureChargeItems, 'Aucune charge future retenue.') + '</details>'
         + (!result.currentInvoicePaid ? '<p class="pro-remuneration-warning">Cette facture n’est pas encore pointée comme encaissée. La rémunération est estimative ; vérifiez la trésorerie avant tout virement.</p>' : '')
         + (result.resultIsNegative ? '<p class="pro-remuneration-warning">Les charges passées dépassent le chiffre d’affaires HT : aucune rémunération n’est proposée.</p>' : '')
         + (result.futureChargesExceedRemuneration ? '<p class="pro-remuneration-warning">Les charges futures dépassent la rémunération estimée de ' + euro(result.futureShortfall) + '. Le virement est ramené à zéro.</p>' : '')
-        + (result.cashRemaining !== null ? '<p class="pro-remuneration-cash">SOLDE À DATE (AVEC TVA ET CHARGES SOCIALES) après virement et recalcul URSSAF : <strong>' + euro(result.cashRemaining) + '</strong></p><small>Le calcul part de la projection réelle. Il neutralise les virements personnels et provisions URSSAF futurs déjà prévus pour les remplacer par les montants optimisés, sans modifier les autres opérations ni recompter les charges futures.</small>' : '')
+        + (result.cashRemaining !== null ? '<p class="pro-remuneration-cash">SOLDE À DATE (AVEC TVA ET URSSAF) après virement et recalcul URSSAF : <strong>' + euro(result.cashRemaining) + '</strong></p><small>Le calcul part de la projection réelle. Il neutralise les virements personnels et provisions URSSAF futurs déjà prévus pour les remplacer par les montants optimisés, sans modifier les autres opérations ni recompter les charges futures.</small>' : '')
         + (result.cashRemaining !== null && result.cashRemaining < 0 ? '<p class="pro-remuneration-warning">La projection actuelle est déjà négative : aucun virement supplémentaire possible.</p>' : '');
       target.dataset.result = 'valid';
     } catch (error) {
@@ -206,7 +213,7 @@
       + '<label>Dernière facture<input id="pro-remuneration-invoice-date" type="text" readonly value="' + escapeHtml(frenchDatePickerDisplay(currentInvoiceDate)) + '"></label>'
       + '<label>Facture précédente<input id="pro-remuneration-previous-date" type="text" readonly value="' + escapeHtml(frenchDatePickerDisplay(currentPreviousDate)) + '"></label>'
       + '<label>CA HT calculé automatiquement (€)<input id="pro-remuneration-ca" inputmode="decimal" readonly value="' + escapeHtml(currentCa) + '"></label>'
-      + '<label>Taux de cotisations estimé (%)<input id="pro-remuneration-rate" inputmode="decimal" value="' + escapeHtml(currentRate) + '" required></label>'
+      + '<label>Taux URSSAF estimé (%)<input id="pro-remuneration-rate" inputmode="decimal" value="' + escapeHtml(currentRate) + '" required></label>'
       + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période mais ne sont pas intégrées au solde bancaire. Les dépenses passées sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
       + '<div id="pro-remuneration-preview" class="pro-remuneration-preview" aria-live="polite"></div>'
       + '</form></section><section class="panel pro-remuneration-history-panel"><div class="panel-heading"><div><h2>Historique des rémunérations</h2><p>Les simulations enregistrées restent consultables ici.</p></div></div><div id="pro-remuneration-history" class="pro-remuneration-history"></div></section>';
