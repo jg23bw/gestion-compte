@@ -136,7 +136,7 @@
         + '<article class="is-social"><span>URSSAF de base</span><strong>' + euro(result.theoreticalSocialProvision) + '</strong></article><b aria-hidden="true">+</b>'
         + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
         + '<article class="is-social"><span>Provision URSSAF totale</span><strong>' + euro(result.totalSocialProvision) + '</strong></article></div>'
-        + '<p class="pro-report-help">La provision à reporter additionne l’URSSAF de base et l’URSSAF supplémentaire.</p></div></section>'
+        + '<p class="pro-report-help">Après les charges à venir, le montant disponible finance le virement de base et son URSSAF. Le complément de trésorerie entraîne une URSSAF supplémentaire au même taux.</p></div></section>'
         + '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Facture ' + (result.currentInvoicePaid ? 'encaissée' : 'à encaisser') + ' · TTC / CA HT</span><strong>' + euro(result.invoiceTtc) + ' / ' + euro(result.caHt) + '</strong></article>'
         + '<article><span>Dépenses de la période (hors URSSAF et TVA)</span><strong>' + euro(result.pastCharges) + '</strong></article>'
@@ -144,7 +144,7 @@
         + '<article><span>Charges à venir hors URSSAF, TVA et marge</span><strong>' + euro(result.futureCharges) + '</strong></article>'
         + '</div></section>'
         + '<section class="pro-remuneration-group"><h3>Rémunération optimisée</h3><div class="pro-remuneration-result-grid">'
-        + '<article><span>Virement de base calculé sur le CA</span><strong>' + euro(result.theoreticalTransfer) + '</strong></article>'
+        + '<article><span>Virement de base après charges à venir</span><strong>' + euro(result.theoreticalTransfer) + '</strong></article>'
         + '<article><span>Complément autorisé par la trésorerie</span><strong>' + euro(result.additionalTransferAmount) + '</strong></article>'
         + '<article class="highlight"><span>Virement personnel maximal optimisé</span><strong>' + euro(result.transferAmount) + '</strong></article>'
         + '</div></section>'
@@ -162,7 +162,7 @@
         + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary><h4>Charges débitées sur la période</h4>' + detailList(result.pastChargeItems, 'Aucune charge passée retenue.') + '<h4>Charges à venir hors URSSAF, TVA et marge</h4>' + detailList(result.futureChargeItems, 'Aucune charge future retenue.') + '</details>'
         + (!result.currentInvoicePaid ? '<p class="pro-remuneration-warning">Cette facture n’est pas encore pointée comme encaissée. La rémunération est estimative ; vérifiez la trésorerie avant tout virement.</p>' : '')
         + (result.resultIsNegative ? '<p class="pro-remuneration-warning">Les charges passées dépassent le chiffre d’affaires HT : aucune rémunération n’est proposée.</p>' : '')
-        + (result.futureChargesExceedRemuneration ? '<p class="pro-remuneration-warning">Les charges futures dépassent la rémunération estimée de ' + euro(result.futureShortfall) + '. Le virement est ramené à zéro.</p>' : '')
+        + (result.futureChargesExceedRemuneration ? '<p class="pro-remuneration-warning">Les charges futures dépassent le résultat disponible de ' + euro(result.futureShortfall) + '. Le virement de base est ramené à zéro.</p>' : '')
         + (result.cashRemaining !== null ? '<p class="pro-remuneration-cash">SOLDE À DATE (AVEC TVA ET URSSAF) après virement et recalcul URSSAF : <strong>' + euro(result.cashRemaining) + '</strong></p><small>Le calcul part de la projection réelle. Il neutralise les virements personnels et provisions URSSAF futurs déjà prévus pour les remplacer par les montants optimisés, sans modifier les autres opérations ni recompter les charges futures.</small>' : '')
         + (result.cashRemaining !== null && result.cashRemaining < 0 ? '<p class="pro-remuneration-warning">La projection actuelle est déjà négative : aucun virement supplémentaire possible.</p>' : '');
       target.dataset.result = 'valid';
@@ -206,7 +206,7 @@
     const currentRate = $('pro-remuneration-rate')?.value || '45';
     const currentPreviousDate = pair?.previousInvoice?.date || previous?.invoiceDate || '';
     container.innerHTML = '<section class="panel pro-remuneration-panel">'
-      + '<div class="panel-heading"><div><h2>Calcul de rémunération</h2><p>Simulation automatique à partir des deux dernières factures et des opérations du compte professionnel</p></div><span class="pro-remuneration-tag">Simulation</span></div>'
+      + '<div class="panel-heading"><div><h2>Calcul de rémunération</h2><p>Simulation EURL à l’IS à partir des deux dernières factures et des opérations du compte professionnel</p></div><span class="pro-remuneration-tag">Simulation</span></div>'
       + '<form id="pro-remuneration-form" class="pro-remuneration-form">'
       + '<label>Compte professionnel<select id="pro-remuneration-account">' + accounts.map(account => '<option value="' + escapeHtml(account.id) + '"' + (account.id === selectedAccountId ? ' selected' : '') + '>' + escapeHtml(account.name) + '</option>').join('') + '</select></label>'
       + '<div class="pro-remuneration-input-grid">'
@@ -215,6 +215,7 @@
       + '<label>CA HT calculé automatiquement (€)<input id="pro-remuneration-ca" inputmode="decimal" readonly value="' + escapeHtml(currentCa) + '"></label>'
       + '<label>Taux URSSAF estimé (%)<input id="pro-remuneration-rate" inputmode="decimal" value="' + escapeHtml(currentRate) + '" required></label>'
       + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période mais ne sont pas intégrées au solde bancaire. Les dépenses passées sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
+      + '<p class="pro-remuneration-help">Les charges sont reprises pour leur montant saisi. La TVA récupérable et l’impôt sur les sociétés ne sont pas calculés séparément. Prévoyez une réserve pour l’IS si nécessaire. Le taux URSSAF est estimatif.</p>'
       + '<div id="pro-remuneration-preview" class="pro-remuneration-preview" aria-live="polite"></div>'
       + '</form></section><section class="panel pro-remuneration-history-panel"><div class="panel-heading"><div><h2>Historique des rémunérations</h2><p>Les simulations enregistrées restent consultables ici.</p></div></div><div id="pro-remuneration-history" class="pro-remuneration-history"></div></section>';
     $('pro-remuneration-form').addEventListener('input', renderPreview);

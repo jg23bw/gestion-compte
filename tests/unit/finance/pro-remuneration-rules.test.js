@@ -26,11 +26,12 @@ test('calculates remuneration, social provision and transfer with historical and
   });
   assert.equal(result.pastCharges, 2400);
   assert.equal(result.availableResult, 9600);
-  assert.equal(result.remuneration, 6620.69);
-  assert.equal(result.socialProvision, 2979.31);
+  assert.equal(result.theoreticalRemuneration, 6068.96);
+  assert.equal(result.remuneration, 0);
+  assert.equal(result.totalSocialProvision, 2731.03);
   assert.equal(result.futureCharges, 800);
   assert.equal(result.futurePeriodEndDate, '2026-12-05');
-  assert.equal(result.transferAmount, 5820.69);
+  assert.equal(result.transferAmount, 6068.96);
   assert.equal(result.additionalTransferAmount, 0);
   assert.equal(result.cashRemaining, null);
   assert.deepEqual(result.pastChargeItems.map(item => item.id), ['past-charge', 'unpaid-past']);
@@ -54,13 +55,13 @@ test('does not propose remuneration when historical charges exceed turnover', ()
 
 test('shows a future charge shortfall without returning a negative transfer', () => {
   const result = Rules.calculate({
-    transactions: [{ id: 'future', accountId: 'pro', date: '2026-11-15', amount: -9000, isPaid: false }],
+    transactions: [{ id: 'future', accountId: 'pro', date: '2026-11-15', amount: -13000, isPaid: false }],
     accountId: 'pro', previousInvoiceDate: '2026-10-05',
     invoiceDate: '2026-11-05', caHt: 12000, socialRate: 45
   });
   assert.equal(result.transferAmount, 0);
   assert.equal(result.additionalTransferAmount, 0);
-  assert.equal(result.futureShortfall, 724.14);
+  assert.equal(result.futureShortfall, 1000);
   assert.equal(result.futureChargesExceedRemuneration, true);
 });
 
@@ -242,13 +243,13 @@ test('optimises the CA-based transfer with the real remaining adjusted balance',
   assert.equal(result.existingSocialProvision, 3943.45);
   assert.equal(result.existingPersonalTransfers, 4892.60);
   assert.equal(result.additionalTransferAmount, 1092.18);
-  assert.equal(result.transferAmount, 5786.15);
+  assert.equal(result.transferAmount, 6750.35);
   assert.equal(result.socialProvision, 491.48);
   assert.equal(result.totalSocialProvision, roundMoneyForTest(result.theoreticalSocialProvision + 491.48));
   assert.equal(result.remuneration, 1583.66);
   assert.equal(result.replaceableFuturePersonalTransfers, 4892.60);
   assert.equal(result.replaceableFutureSocialProvision, 3943.45);
-  assert.equal(result.cashRemaining, 0.01);
+  assert.equal(result.cashRemaining, 0.02);
 });
 
 function roundMoneyForTest(value) {
