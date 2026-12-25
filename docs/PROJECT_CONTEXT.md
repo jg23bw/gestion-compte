@@ -677,3 +677,4 @@ Le cache CSS est versionné dans `index.html` sous `design-system-v1`. Les ident
 - Si aucune ligne ou plusieurs lignes correspondent, le report est désactivé. Les récurrences ne sont pas modifiées par ce report, qui porte sur l’opération sélectionnée.
 - Le détail du coût supplémentaire affiche l’addition du complément de virement et de la provision URSSAF supplémentaire. Les montants sont recalculés après modification des opérations.
 - Les libellés de l’interface utilisent « URSSAF ». Le calcul de la provision à reporter affiche l’addition de l’URSSAF de base et de l’URSSAF supplémentaire. Les libellés des opérations enregistrées sont conservés.
+- Le détail « Voir les opérations retenues » affiche le total des charges avant la facture et le total après la facture, avec les lignes retenues sous chaque montant.

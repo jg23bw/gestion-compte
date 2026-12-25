@@ -12,6 +12,9 @@
   const detailList = (items, emptyLabel) => items.length
     ? '<ul class="pro-remuneration-details">' + items.map(item => '<li><span>' + escapeHtml(item.date) + ' · ' + escapeHtml(item.label) + '</span><strong>' + euro(item.amount) + '</strong></li>').join('') + '</ul>'
     : '<p class="pro-remuneration-empty">' + emptyLabel + '</p>';
+  const chargeDetail = (label, items, total, emptyLabel) => '<section class="pro-charge-detail">'
+    + '<h4><span>' + label + '</span><strong>' + euro(total) + '</strong></h4>'
+    + detailList(items, emptyLabel) + '</section>';
 
   function professionalAccounts() {
     return (state.accounts || []).filter(account => effectiveAccountType(account) === 'pro');
@@ -159,7 +162,10 @@
         + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
         + '<article><span>Coût supplémentaire total</span><strong>' + euro(result.remuneration) + '</strong></article></div>'
         + '<p class="pro-report-help">Le coût supplémentaire additionne le complément de virement et l’URSSAF supplémentaire.</p></section>'
-        + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary><h4>Charges débitées sur la période</h4>' + detailList(result.pastChargeItems, 'Aucune charge passée retenue.') + '<h4>Charges à venir hors URSSAF, TVA et marge</h4>' + detailList(result.futureChargeItems, 'Aucune charge future retenue.') + '</details>'
+        + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary>'
+        + chargeDetail('Total des charges avant la facture', result.pastChargeItems, result.pastCharges, 'Aucune charge passée retenue.')
+        + chargeDetail('Total des charges après la facture', result.futureChargeItems, result.futureCharges, 'Aucune charge future retenue.')
+        + '<p class="pro-report-help">Les totaux excluent l’URSSAF, la TVA et la marge.</p></details>'
         + (!result.currentInvoicePaid ? '<p class="pro-remuneration-warning">Cette facture n’est pas encore pointée comme encaissée. La rémunération est estimative ; vérifiez la trésorerie avant tout virement.</p>' : '')
         + (result.resultIsNegative ? '<p class="pro-remuneration-warning">Les charges passées dépassent le chiffre d’affaires HT : aucune rémunération n’est proposée.</p>' : '')
         + (result.futureChargesExceedRemuneration ? '<p class="pro-remuneration-warning">Les charges futures dépassent le résultat disponible de ' + euro(result.futureShortfall) + '. Le virement de base est ramené à zéro.</p>' : '')
