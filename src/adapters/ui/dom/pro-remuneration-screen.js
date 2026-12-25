@@ -7,14 +7,23 @@
   'use strict';
   let selectedAccountId = '';
   let bound = false;
+  let openChargePeriods = new Set();
 
   const moneyInput = value => Number(value || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const detailList = (items, emptyLabel) => items.length
     ? '<ul class="pro-remuneration-details">' + items.map(item => '<li><span>' + escapeHtml(item.date) + ' · ' + escapeHtml(item.label) + '</span><strong>' + euro(item.amount) + '</strong></li>').join('') + '</ul>'
     : '<p class="pro-remuneration-empty">' + emptyLabel + '</p>';
-  const chargeDetail = (label, items, total, emptyLabel) => '<section class="pro-charge-detail">'
-    + '<h4><span>' + label + '</span><strong>' + euro(total) + '</strong></h4>'
-    + detailList(items, emptyLabel) + '</section>';
+  function rememberChargeDetails() {
+    const details = document.querySelectorAll('[data-charge-period]');
+    if (details.length) openChargePeriods = new Set([...details].filter(item => item.open).map(item => item.dataset.chargePeriod));
+  }
+
+  function chargeCard(period, label, items, total) {
+    return '<article class="pro-charge-card"><span>' + label + '</span><strong>' + euro(total) + '</strong>'
+      + (items.length ? '<details data-charge-period="' + period + '"' + (openChargePeriods.has(period) ? ' open' : '') + '>'
+        + '<summary>Voir le détail · ' + items.length + (items.length > 1 ? ' charges' : ' charge') + '</summary>'
+        + detailList(items, 'Aucune charge retenue.') + '</details>' : '<small>Aucune charge retenue</small>') + '</article>';
+  }
 
   function professionalAccounts() {
     return (state.accounts || []).filter(account => effectiveAccountType(account) === 'pro');
@@ -125,6 +134,7 @@
   function renderPreview() {
     const target = $('pro-remuneration-preview');
     if (!target) return;
+    rememberChargeDetails();
     const pair = latestInvoicePair($('pro-remuneration-account')?.value || '');
     if (!pair?.currentInvoice || !pair?.previousInvoice) {
       target.innerHTML = '<p class="pro-remuneration-empty">Identifiez au moins deux factures dans les opérations du compte professionnel. Le montant saisi doit être TTC ; le CA HT est calculé automatiquement à 20 % de TVA.</p>';
@@ -142,10 +152,11 @@
         + '<p class="pro-report-help">Après les charges à venir, le montant disponible finance le virement de base et son URSSAF. Le complément de trésorerie entraîne une URSSAF supplémentaire au même taux.</p></div></section>'
         + '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Facture ' + (result.currentInvoicePaid ? 'encaissée' : 'à encaisser') + ' · TTC / CA HT</span><strong>' + euro(result.invoiceTtc) + ' / ' + euro(result.caHt) + '</strong></article>'
-        + '<article><span>Dépenses de la période (hors URSSAF et TVA)</span><strong>' + euro(result.pastCharges) + '</strong></article>'
         + '<article><span>Résultat disponible</span><strong class="' + (result.availableResult < 0 ? 'negative' : '') + '">' + euro(result.availableResult) + '</strong></article>'
-        + '<article><span>Charges à venir hors URSSAF, TVA et marge</span><strong>' + euro(result.futureCharges) + '</strong></article>'
-        + '</div></section>'
+        + chargeCard('before', 'Charges avant la facture', result.pastChargeItems, result.pastCharges)
+        + chargeCard('after', 'Charges après la facture', result.futureChargeItems, result.futureCharges)
+        + '</div><p class="pro-report-help">Charges retenues hors URSSAF, TVA, marge et virements.</p>'
+        + '</section>'
         + '<section class="pro-remuneration-group"><h3>Rémunération optimisée</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Virement de base après charges à venir</span><strong>' + euro(result.theoreticalTransfer) + '</strong></article>'
         + '<article><span>Complément autorisé par la trésorerie</span><strong>' + euro(result.additionalTransferAmount) + '</strong></article>'
@@ -162,10 +173,6 @@
         + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
         + '<article><span>Coût supplémentaire total</span><strong>' + euro(result.remuneration) + '</strong></article></div>'
         + '<p class="pro-report-help">Le coût supplémentaire additionne le complément de virement et l’URSSAF supplémentaire.</p></section>'
-        + '<details class="pro-remuneration-live-details"><summary>Voir les opérations retenues</summary>'
-        + chargeDetail('Total des charges avant la facture', result.pastChargeItems, result.pastCharges, 'Aucune charge passée retenue.')
-        + chargeDetail('Total des charges après la facture', result.futureChargeItems, result.futureCharges, 'Aucune charge future retenue.')
-        + '<p class="pro-report-help">Les totaux excluent l’URSSAF, la TVA et la marge.</p></details>'
         + (!result.currentInvoicePaid ? '<p class="pro-remuneration-warning">Cette facture n’est pas encore pointée comme encaissée. La rémunération est estimative ; vérifiez la trésorerie avant tout virement.</p>' : '')
         + (result.resultIsNegative ? '<p class="pro-remuneration-warning">Les charges passées dépassent le chiffre d’affaires HT : aucune rémunération n’est proposée.</p>' : '')
         + (result.futureChargesExceedRemuneration ? '<p class="pro-remuneration-warning">Les charges futures dépassent le résultat disponible de ' + euro(result.futureShortfall) + '. Le virement de base est ramené à zéro.</p>' : '')
@@ -190,14 +197,15 @@
       + '<div><span>Rémunération</span><strong>' + euro(item.remuneration) + '</strong></div>'
       + '<div><span>Provision URSSAF</span><strong>' + euro(item.socialProvision) + '</strong></div>'
       + '<div><span>Virement estimé</span><strong class="positive">' + euro(item.transferAmount) + '</strong></div>'
-      + '<details><summary>Détail des charges retenues</summary><h4>Dépenses passées (pointées ou non, hors URSSAF et TVA)</h4>' + detailList(item.pastChargeItems, 'Aucune charge passée retenue.')
-      + '<h4>Charges à venir hors URSSAF, TVA et marge</h4>' + detailList(item.futureChargeItems, 'Aucune charge future retenue.') + '</details>'
+      + '<details><summary>Détail des charges retenues</summary><h4>Charges avant la facture</h4>' + detailList(item.pastChargeItems, 'Aucune charge avant la facture.')
+      + '<h4>Charges après la facture</h4>' + detailList(item.futureChargeItems, 'Aucune charge après la facture.') + '</details>'
       + '</article>').join('') : '<div class="pro-remuneration-empty">Aucune simulation enregistrée pour ce compte.</div>';
   }
 
   function renderProRemunerationScreen() {
     const container = $('pro-remuneration');
     if (!container) return;
+    rememberChargeDetails();
     const accounts = professionalAccounts();
     if (!accounts.length) {
       container.innerHTML = '<div class="pro-remuneration-empty">Ajoutez d’abord un compte professionnel pour calculer votre rémunération.</div>';
@@ -220,7 +228,7 @@
       + '<label>Facture précédente<input id="pro-remuneration-previous-date" type="text" readonly value="' + escapeHtml(frenchDatePickerDisplay(currentPreviousDate)) + '"></label>'
       + '<label>CA HT calculé automatiquement (€)<input id="pro-remuneration-ca" inputmode="decimal" readonly value="' + escapeHtml(currentCa) + '"></label>'
       + '<label>Taux URSSAF estimé (%)<input id="pro-remuneration-rate" inputmode="decimal" value="' + escapeHtml(currentRate) + '" required></label>'
-      + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période mais ne sont pas intégrées au solde bancaire. Les dépenses passées sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
+      + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période et sont intégrées au solde bancaire une fois pointées. Les charges sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
       + '<p class="pro-remuneration-help">Les charges sont reprises pour leur montant saisi. La TVA récupérable et l’impôt sur les sociétés ne sont pas calculés séparément. Prévoyez une réserve pour l’IS si nécessaire. Le taux URSSAF est estimatif.</p>'
       + '<div id="pro-remuneration-preview" class="pro-remuneration-preview" aria-live="polite"></div>'
       + '</form></section><section class="panel pro-remuneration-history-panel"><div class="panel-heading"><div><h2>Historique des rémunérations</h2><p>Les simulations enregistrées restent consultables ici.</p></div></div><div id="pro-remuneration-history" class="pro-remuneration-history"></div></section>';
