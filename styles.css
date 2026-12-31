@@ -2710,3 +2710,27 @@ html[data-theme="dark"] .settings-field select{border-color:#35435a;background:#
 :root[data-theme="dark"] .pro-cost-equation article:not(.is-social):not(.is-transfer){--report-border:#35435a;--report-bg:#182337;--report-ink:#e5eaf3}
 :root[data-theme="dark"] .pro-report-help{color:#aab6c8}
 @media(max-width:580px){.pro-report-grid{grid-template-columns:1fr}.pro-cost-equation{grid-template-columns:1fr}.pro-cost-equation b{text-align:center}}
+
+/* Typographie de lecture : tableaux, navigation et textes courants. */
+html body .app-shell{font-family:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:1rem}
+html body .app-shell .nav-item{font-size:.875rem}
+html body .app-shell .subtitle,html body .app-shell .panel-heading p{font-size:.875rem;line-height:1.55}
+html body .app-shell .panel-heading h2{font-size:1.125rem;line-height:1.35}
+html body .app-shell .primary-button,html body .app-shell .secondary-button{font-size:.875rem}
+html body .app-shell table{font-family:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+html body .app-shell table th{font-size:.8125rem;line-height:1.4;letter-spacing:.045em;font-weight:700}
+html body .app-shell table td{font-size:.9375rem;line-height:1.45}
+html body .app-shell table td.transaction-label{font-weight:600}
+html body .app-shell table td.table-amount,html body .app-shell table td.table-balance{font-size:1rem;font-weight:700;white-space:nowrap}
+html body .app-shell table .paid-check,html body .app-shell table .row-actions button{font-size:.8125rem;line-height:1.35}
+html body .app-shell table input,html body .app-shell table select{font-size:.9375rem}
+html body .app-shell .table-footer,html body .app-shell .toolbar-note{font-size:.8125rem;line-height:1.5}
+html body .app-shell .movement-main strong,html body .app-shell .account-info strong{font-size:.9375rem}
+html body .app-shell .movement-main small,html body .app-shell .account-info small{font-size:.8125rem}
+html body .app-shell .movement-amount,html body .app-shell .account-balance{font-size:1rem;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+  html body .app-shell table th{font-size:.8125rem}
+  html body .app-shell table td{font-size:.9375rem}
+  html body .app-shell table input,html body .app-shell table select{font-size:1rem}
+  html body .app-shell table th,html body .app-shell table td{padding:12px 13px}
+}
