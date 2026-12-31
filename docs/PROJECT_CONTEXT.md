@@ -678,3 +678,8 @@ Le cache CSS est versionné dans `index.html` sous `design-system-v1`. Les ident
 - Le détail du coût supplémentaire affiche l’addition du complément de virement et de la provision URSSAF supplémentaire. Les montants sont recalculés après modification des opérations.
 - Les libellés de l’interface utilisent « URSSAF ». Le calcul de la provision à reporter affiche l’addition de l’URSSAF de base et de l’URSSAF supplémentaire. Les libellés des opérations enregistrées sont conservés.
 - Les cartes « Charges avant la facture » et « Charges après la facture » affichent leur total et ouvrent leur détail au clic ou au clavier. L’état ouvert est conservé lors des recalculs.
+
+## Lisibilité des textes
+
+- Les tableaux utilisent DM Sans avec une taille de lecture de 15 px, des en-têtes de 13 px et des montants de 16 px. Les chiffres utilisent des largeurs tabulaires.
+- La navigation, les textes de panneaux et les opérations récentes ont également été agrandis. Les tableaux conservent leur défilement horizontal sur mobile.
