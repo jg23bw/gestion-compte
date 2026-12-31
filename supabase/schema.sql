@@ -65,6 +65,7 @@ create table if not exists public.recurring_templates (
   id text not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   account_id text not null,
+  transfer_account_id text,
   day_of_month smallint not null default 1 check (day_of_month between 1 and 31),
   frequency text not null check (frequency in ('monthly','quarterly','annual','once')),
   months smallint[] not null default '{}',
@@ -77,7 +78,9 @@ create table if not exists public.recurring_templates (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (user_id, id),
-  foreign key (user_id, account_id) references public.accounts(user_id, id) on delete cascade
+  foreign key (user_id, account_id) references public.accounts(user_id, id) on delete cascade,
+  constraint recurring_templates_transfer_account_fk foreign key (user_id, transfer_account_id) references public.accounts(user_id, id) on delete cascade,
+  constraint recurring_templates_distinct_accounts check (transfer_account_id is null or transfer_account_id <> account_id)
 );
 
 create table if not exists public.crypto_holdings (

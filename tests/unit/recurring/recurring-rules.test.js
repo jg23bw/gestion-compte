@@ -53,3 +53,19 @@ test('recurring transactions use explicit classification and never infer it from
   assert.deepEqual(rows.map(row => row.professionalCategory), ['vat', 'social', 'provision', null]);
   assert.deepEqual(rows.map(row => row.professionalTreatment), ['provision', 'effective', null, null]);
 });
+
+test('recurring transfers create linked opposite movements and regenerate only missing legs', () => {
+  const rules = require('../../../src/domain/recurring/recurring-rules.js');
+  const template = { id: 't', accountId: 'a', transferAccountId: 'b', label: 'Épargne', amount: 125, frequency: 'monthly', day: 5, enabled: true };
+  let id = 0;
+  const options = { createId: () => String(++id), now: () => 100 };
+  const rows = rules.buildTransactionsForMonth([template], [], '2027-01', options);
+  assert.deepEqual(rows.map(r => [r.accountId, r.amount, r.transferRole, r.transferAccountId]), [
+    ['a', -125, 'outgoing', 'b'], ['b', 125, 'incoming', 'a']
+  ]);
+  assert.equal(rows[0].transferId, rows[1].transferId);
+  assert.notEqual(rows[0].recurringKey, rows[1].recurringKey);
+  assert.equal(rules.buildTransactionsForMonth([template], rows, '2027-01', options).length, 0);
+  assert.deepEqual(rules.buildTransactionsForMonth([template], [rows[0]], '2027-01', options).map(r => r.transferRole), ['incoming']);
+  assert.equal(rules.buildTransactionsForMonth([{ ...template, transferAccountId: 'a' }, { ...template, amount: -1 }], [], '2027-01', options).length, 0);
+});

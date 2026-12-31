@@ -51,7 +51,7 @@
           const transactions = transactionRepository.findAll().filter(item =>
             item.accountId === id || (item.transferId && transferIds.has(item.transferId))
           );
-          const templates = recurringTemplateRepository.findAll().filter(item => item.accountId === id);
+          const templates = recurringTemplateRepository.findAll().filter(item => item.accountId === id || item.transferAccountId === id);
           const stockHoldings = stockHoldingCommands.findAll().filter(item => item.accountId === id);
           const pledge = repo.findPledgeByAccount(id);
           for (const transaction of transactions) transactionRepository.delete(transaction.id);

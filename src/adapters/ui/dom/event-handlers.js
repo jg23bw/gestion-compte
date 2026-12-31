@@ -84,14 +84,14 @@ function initializeDomEventHandlers() {
   document.querySelectorAll('[data-goto]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.goto)));
   $('recurring-add-month').addEventListener('click',()=>requestRecurringGeneration(nextMonthValue()));
   $('recurring-add-template').addEventListener('click',()=>openRecurringEditor());
-  $('recurring-edit-frequency').addEventListener('change',updateRecurringEditorFields);
+  ['recurring-edit-frequency','recurring-edit-kind','recurring-edit-account'].forEach(id=>$(id).addEventListener('change',updateRecurringEditorFields));
   $('recurring-month').value=nextMonthValue();
   $('history-month').value=monthValueNow();
   $('recurring-rows').addEventListener('change',event=>{
     const enabled=event.target.closest('[data-recurring-enabled]');
     if(enabled){const t=recurringTemplateCommands.findById(enabled.dataset.recurringEnabled);if(t){prepareUndo();recurringTemplateCommands.update(t.id,{enabled:enabled.checked});saveState();renderRecurring();showToast('Récurrence mise à jour.',true);}return;}
     const amount=event.target.closest('[data-recurring-amount]');
-    if(amount){const t=recurringTemplateCommands.findById(amount.dataset.recurringAmount);if(t){const parsed=amount.value.trim()===''?null:parseFrenchNumber(amount.value);if(parsed!==null&&!Number.isFinite(parsed)){showToast('Montant invalide. Utilisez une virgule pour les décimales.',false);amount.value=t.amount??'';return;}prepareUndo();recurringTemplateCommands.update(t.id,{amount:parsed});saveState();renderRecurring();showToast('Montant de la récurrence mis à jour.',true);}return;}
+    if(amount){const t=recurringTemplateCommands.findById(amount.dataset.recurringAmount);if(t){const parsed=amount.value.trim()===''?null:parseFrenchNumber(amount.value);if(parsed!==null&&(!Number.isFinite(parsed)||(t.transferAccountId&&parsed<=0))){showToast('Montant invalide. Utilisez une virgule pour les décimales.',false);amount.value=t.amount??'';return;}prepareUndo();recurringTemplateCommands.update(t.id,{amount:parsed});saveState();renderRecurring();showToast('Montant de la récurrence mis à jour.',true);}return;}
     const day=event.target.closest('[data-recurring-day]');
     if(day){const t=recurringTemplateCommands.findById(day.dataset.recurringDay);if(t){prepareUndo();recurringTemplateCommands.update(t.id,{day:Math.min(31,Math.max(1,Number(day.value)||1))});saveState();renderRecurring();showToast('Jour de la récurrence mis à jour.',true);}return;}
     const label=event.target.closest('[data-recurring-label]');
@@ -106,16 +106,14 @@ function initializeDomEventHandlers() {
     $('recurring-social-treatment-fields').hidden=!$('recurring-social').checked;
   }
   ['recurring-provision','recurring-vat','recurring-social'].forEach(id=>$(id).addEventListener('change',updateRecurringClassificationFields));
-  $('recurring-edit-account').addEventListener('change',()=>{
-    const account=accountById($('recurring-edit-account').value);
-    $('recurring-classification').hidden=effectiveAccountType(account||{kind:'bank'})!=='pro';
-  });
   $('recurring-form').addEventListener('submit',event=>{
     event.preventDefault();
     const id=$('recurring-edit-id').value;
     const existing=id?recurringTemplateCommands.findById(id):null;
     const label=$('recurring-edit-label').value.trim();
     const accountId=$('recurring-edit-account').value;
+    const transfer=$('recurring-edit-kind').value==='transfer';
+    const destination=transfer?$('recurring-edit-destination').value:null;
     const frequency=$('recurring-edit-frequency').value;
     const amountText=$('recurring-edit-amount').value.trim();
     const amount=amountText===''?null:parseFrenchNumber(amountText);
@@ -124,6 +122,8 @@ function initializeDomEventHandlers() {
     const months=[...document.querySelectorAll('[name="recurring-month-option"]:checked')].map(input=>Number(input.value)).sort((a,b)=>a-b);
     if(!label||!accountById(accountId)){showToast('Renseignez un libellé et un compte valide.');return;}
     if(amountText!==''&&!Number.isFinite(amount)){showToast('Le montant doit être un nombre valide.');return;}
+    if(transfer&&(!destination||destination===accountId||!isOperationalAccount(accountById(accountId))||!accountById(destination)||!isOperationalAccount(accountById(destination)))){showToast('Choisissez deux comptes courants distincts.');return;}
+    if(transfer&&amount!==null&&amount<=0){showToast('Le montant du virement doit être positif.');return;}
     if((frequency==='quarterly'||frequency==='annual')&&!months.length){showToast('Sélectionnez au moins un mois.');return;}
     if(frequency==='once'&&!date){showToast('Choisissez la date de l’opération ponctuelle.');return;}
     const startMonth=frequency==='monthly'?($('recurring-edit-start-month').value||null):null;
@@ -131,14 +131,14 @@ function initializeDomEventHandlers() {
     if(startMonth&&endMonth&&endMonth<startMonth){showToast('Le mois de fin doit être postérieur ou égal au mois de début.');return;}
     const isProfessional=effectiveAccountType(accountById(accountId)||{kind:'bank'})==='pro';
     let professionalCategory=null,professionalTreatment=null;
-    if(isProfessional){
+    if(isProfessional&&!transfer){
       const selected=Number($('recurring-provision').checked)+Number($('recurring-vat').checked)+Number($('recurring-social').checked);
       if(selected>1){showToast('Choisissez une seule classification : Provision, TVA ou URSSAF.');return;}
       if($('recurring-provision').checked)professionalCategory='provision';
       if($('recurring-vat').checked){professionalCategory='vat';professionalTreatment=document.querySelector('input[name="recurring-vat-treatment"]:checked')?.value||null;if(!professionalTreatment){showToast('Précisez si la TVA est une provision ou un paiement effectif.');return;}}
       if($('recurring-social').checked){professionalCategory='social';professionalTreatment=document.querySelector('input[name="recurring-social-treatment"]:checked')?.value||null;if(!professionalTreatment){showToast('Précisez si l’URSSAF est une provision ou un paiement effectif.');return;}}
     }
-    const record={...(existing||{}),id:id||crypto.randomUUID(),accountId,label,amount,professionalCategory,professionalTreatment,frequency,day:frequency==='once'?Number(date.slice(8,10)):day,months:frequency==='quarterly'||frequency==='annual'?months:[],startMonth,endMonth,date:frequency==='once'?date:undefined,enabled:$('recurring-edit-enabled').checked};
+    const record={...(existing||{}),id:id||crypto.randomUUID(),accountId,transferAccountId:destination,label,amount,professionalCategory,professionalTreatment,frequency,day:frequency==='once'?Number(date.slice(8,10)):day,months:frequency==='quarterly'||frequency==='annual'?months:[],startMonth,endMonth,date:frequency==='once'?date:undefined,enabled:$('recurring-edit-enabled').checked};
     prepareUndo();
     recurringTemplateCommands.save(record);
     $('recurring-dialog').close();renderAll();showToast(existing?'Récurrence modifiée.':'Récurrence ajoutée.',true);

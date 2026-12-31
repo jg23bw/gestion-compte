@@ -22,15 +22,15 @@
   <script src="src/domain/accounts/account-pledge-rules.js"></script>
   <script src="src/ports/accounts/account-repository.js"></script>
   <script src="src/adapters/persistence/state/state-account-repository.js"></script>
-  <script src="src/application/accounts/account-commands.js?v=account-transfer-v1"></script>
+  <script src="src/application/accounts/account-commands.js?v=recurring-transfers-v1"></script>
   <script src="src/application/accounts/account-pledge-commands.js"></script>
   <script src="src/ports/transactions/transaction-repository.js"></script>
   <script src="src/adapters/persistence/state/state-transaction-repository.js"></script>
   <script src="src/application/transactions/transaction-queries.js?v=account-transfer-v1"></script>
-  <script src="src/application/transactions/transaction-commands.js?v=account-transfer-v1"></script>
+  <script src="src/application/transactions/transaction-commands.js?v=recurring-transfers-v1"></script>
   <script src="src/adapters/persistence/supabase/transaction-mapper.js?v=professional-type-v2"></script>
   <script src="src/adapters/persistence/supabase/account-mapper.js"></script>
-  <script src="src/adapters/persistence/supabase/recurring-template-mapper.js"></script>
+  <script src="src/adapters/persistence/supabase/recurring-template-mapper.js?v=recurring-transfers-v1"></script>
   <script src="src/adapters/persistence/supabase/crypto-holding-mapper.js"></script>
   <script src="src/ports/transactions/transaction-cloud-repository.js"></script>
   <script src="src/adapters/persistence/supabase/transaction-repository.js?v=account-transfer-v1"></script>
@@ -52,8 +52,8 @@
   <script src="src/ports/authentication/auth-metadata-repository.js"></script>
   <script src="src/adapters/persistence/supabase/auth-metadata-repository.js"></script>
   <script src="src/application/synchronization/cloud-state-loader.js?v=default-account-v1"></script>
-  <script src="src/application/synchronization/cloud-synchronization.js?v=account-transfer-v1"></script>
-  <script src="src/domain/recurring/recurring-rules.js"></script>
+  <script src="src/application/synchronization/cloud-synchronization.js?v=recurring-transfers-v1"></script>
+  <script src="src/domain/recurring/recurring-rules.js?v=recurring-transfers-v1"></script>
   <script src="src/domain/portfolio/stock-valuation.js"></script>
   <script src="src/domain/portfolio/stock-holding-rules.js"></script>
   <script src="src/ports/portfolio/stock-holding-repository.js"></script>
@@ -67,7 +67,7 @@
   <script src="src/adapters/market-data/alternative-me-fear-greed-provider.js"></script>
   <script src="src/adapters/market-data/supabase-stock-price-provider.js"></script>
   <script src="src/adapters/market-data/http-exchange-rate-provider.js"></script>
-  <script src="src/application/recurring/recurring-commands.js?v=complete-month-generation-v1"></script>
+  <script src="src/application/recurring/recurring-commands.js?v=recurring-transfers-v1"></script>
   <script src="src/ports/recurring/recurring-template-repository.js"></script>
   <script src="src/adapters/persistence/state/state-recurring-template-repository.js"></script>
   <script src="src/application/recurring/recurring-template-commands.js"></script>
@@ -78,12 +78,12 @@
     <script src="src/config/catalogs.js"></script>
     <script src="src/adapters/ui/dom/stocks-screen.js?v=yahoo-market-refresh-v1"></script>
     <script src="src/adapters/ui/dom/crypto-screen.js?v=yahoo-market-refresh-v1"></script>
-    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=pro-urssaf-v2"></script>
+    <script src="src/adapters/ui/dom/accounts-operations-screen.js?v=recurring-transfers-v1"></script>
     <script src="src/adapters/ui/dom/pro-remuneration-screen.js?v=pro-charge-cards-v5"></script>
     <script src="src/adapters/ui/dom/wealth-screen.js"></script>
-    <script src="src/adapters/ui/dom/account-editors.js?v=french-datepickers-v1"></script>
+    <script src="src/adapters/ui/dom/account-editors.js?v=recurring-transfers-v1"></script>
     <script src="src/bootstrap/cloud-session.js?v=pro-remuneration-v1"></script>
-    <script src="src/adapters/ui/dom/event-handlers.js?v=pro-urssaf-v2"></script>
+    <script src="src/adapters/ui/dom/event-handlers.js?v=recurring-transfers-v1"></script>
     <script src="src/adapters/ui/dom/opportunities-screen.js?v=mm200-portfolio-history-v3"></script>
   <script src="app.js?v=yahoo-market-refresh-v1" defer></script>
 </head>
@@ -324,7 +324,9 @@
       <div class="modal-heading"><div><p class="eyebrow">OPÉRATIONS PROGRAMMÉES</p><h2 id="recurring-modal-title">Nouvelle récurrence</h2></div><button type="button" class="close-button" data-close="recurring-dialog" aria-label="Fermer">×</button></div>
       <input type="hidden" id="recurring-edit-id">
       <label>Libellé<input id="recurring-edit-label" maxlength="120" required placeholder="Ex. Loyer, salaire, abonnement…"></label>
-      <label>Compte<select id="recurring-edit-account" required></select></label>
+      <label>Type de récurrence<select id="recurring-edit-kind"><option value="operation">Opération</option><option value="transfer">Virement entre comptes</option></select></label>
+      <label><span id="recurring-account-label">Compte</span><select id="recurring-edit-account" required></select></label>
+      <div id="recurring-transfer-fields" hidden><label>Compte destinataire<select id="recurring-edit-destination"></select></label><p class="form-help">Le montant positif sera débité du compte source et crédité sur le compte destinataire.</p></div>
       <fieldset id="recurring-classification" class="pledge-field" hidden>
         <legend>Type de dépense professionnelle</legend>
         <label class="pledge-check"><input id="recurring-provision" type="checkbox"> Provision (ex. Marge / AEN)</label>

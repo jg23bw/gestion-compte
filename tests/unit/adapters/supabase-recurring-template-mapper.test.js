@@ -20,3 +20,10 @@ test('round-trips explicit VAT provision metadata on recurring templates', () =>
   assert.equal(template.professionalCategory, 'vat');
   assert.equal(template.professionalTreatment, 'provision');
 });
+
+test('persists and restores the destination of a recurring transfer', () => {
+  const row = mapper.toCloud({ id: 't3', accountId: 'a', transferAccountId: 'b', frequency: 'monthly', label: 'Virement', amount: 50, enabled: true }, 'u1');
+  assert.equal(row.transfer_account_id, 'b');
+  assert.equal(mapper.fromCloud(row).transferAccountId, 'b');
+  assert.equal(mapper.toCloud({ ...mapper.fromCloud(row), transferAccountId: null }, 'u1').transfer_account_id, null);
+});
