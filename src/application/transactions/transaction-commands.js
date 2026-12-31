@@ -57,7 +57,7 @@
         });
         const incoming = domain.createTransactionRecord({
           transactions, previous: previousIncoming, id: incomingId,
-          accountId: destinationAccountId, date, amount: value, label, createdAt,
+          accountId: destinationAccountId, date, amount: value, label: previousIncoming?.recurringTemplateId ? String(label).slice(0, 111) + ' (crédit)' : label, createdAt,
           professionalCategory: null, professionalTreatment: null, professionalAmount: value
         });
         const isPaid = previousOutgoing?.isPaid === true || previousIncoming?.isPaid === true;

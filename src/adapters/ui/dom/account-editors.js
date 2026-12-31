@@ -110,7 +110,7 @@ function deleteAccount(){
     return;
   }
   const linkedTransactions=transactionRepository.findByAccount(id);
-  const linkedTemplates=recurringTemplateRepository.findAll().filter(t=>t.accountId===id);
+  const linkedTemplates=recurringTemplateRepository.findAll().filter(t=>t.accountId===id||t.transferAccountId===id);
   const linkedStocks=stockHoldingCommands.findAll().filter(t=>t.accountId===id);
   const linked=[];
   if(linkedTransactions.length)linked.push(linkedTransactions.length+' opération'+(linkedTransactions.length>1?'s':''));

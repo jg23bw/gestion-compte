@@ -162,12 +162,12 @@ function renderRecurring(){
   if(!$('recurring-rows'))return;
   if(!$('recurring-month').value)$('recurring-month').value=nextMonthValue();
   const query=$('recurring-search')?.value.trim().toLocaleLowerCase('fr')||'',accountFilter=$('recurring-account-filter')?.value||'all',statusFilter=$('recurring-status-filter')?.value||'all',sort=$('recurring-sort')?.value||'label';
-  const templates=[...(state.recurringTemplates||[])].filter(t=>{const ac=accountById(t.accountId);return (t.label+' '+(ac?.name||'')+' '+recurringFrequencyLabel(t)).toLocaleLowerCase('fr').includes(query)&&(accountFilter==='all'||t.accountId===accountFilter)&&(statusFilter==='all'||(statusFilter==='enabled'?t.enabled!==false:t.enabled===false));});
+  const templates=[...(state.recurringTemplates||[])].filter(t=>{const ac=accountById(t.accountId);return (t.label+' '+(ac?.name||'')+' '+recurringFrequencyLabel(t)).toLocaleLowerCase('fr').includes(query)&&(accountFilter==='all'||t.accountId===accountFilter||t.transferAccountId===accountFilter)&&(statusFilter==='all'||(statusFilter==='enabled'?t.enabled!==false:t.enabled===false));});
   templates.sort((a,b)=>{if(sort==='account')return (accountById(a.accountId)?.name||'').localeCompare(accountById(b.accountId)?.name||'','fr')||a.label.localeCompare(b.label,'fr');if(sort==='amount-asc')return (Number(a.amount)||0)-(Number(b.amount)||0)||a.label.localeCompare(b.label,'fr');if(sort==='amount-desc')return (Number(b.amount)||0)-(Number(a.amount)||0)||a.label.localeCompare(b.label,'fr');if(sort==='enabled')return Number(b.enabled!==false)-Number(a.enabled!==false)||a.label.localeCompare(b.label,'fr');return a.label.localeCompare(b.label,'fr');});
   $('recurring-rows').innerHTML=templates.length?templates.map(t=>{
     const a=accountById(t.accountId)||{name:'Compte inconnu'};
     const value=t.amount===null||t.amount===undefined?'':String(t.amount);
-    return '<tr><td><input class="recurring-enabled" type="checkbox" data-recurring-enabled="'+escapeHtml(t.id)+'" '+(t.enabled?'checked':'')+' aria-label="Activer '+escapeHtml(t.label)+'"></td><td><div class="recurring-account-cell">'+bankLogo(a)+'<span>'+escapeHtml(a.name)+'</span></div></td><td><div>'+escapeHtml(recurringFrequencyLabel(t))+'</div>'+(t.frequency==='once'?'':'<label class="recurring-day-label">Jour <input class="recurring-day" type="number" min="1" max="31" step="1" data-recurring-day="'+escapeHtml(t.id)+'" value="'+Number(t.day||1)+'" aria-label="Jour du mois"></label>')+'</td><td><input class="recurring-label" type="text" data-recurring-label="'+escapeHtml(t.id)+'" value="'+escapeHtml(t.label)+'" aria-label="Libellé"></td><td><input class="recurring-amount" type="text" inputmode="decimal" autocomplete="off" data-recurring-amount="'+escapeHtml(t.id)+'" value="'+escapeHtml(value)+'" placeholder="À renseigner" aria-label="Montant"></td><td class="recurring-actions"><button type="button" class="secondary-button" data-edit-recurring="'+escapeHtml(t.id)+'">Modifier</button><button type="button" class="secondary-button danger-button" data-delete-recurring="'+escapeHtml(t.id)+'">Supprimer</button></td></tr>';
+    return '<tr><td><input class="recurring-enabled" type="checkbox" data-recurring-enabled="'+escapeHtml(t.id)+'" '+(t.enabled?'checked':'')+' aria-label="Activer '+escapeHtml(t.label)+'"></td><td><div class="recurring-account-cell">'+bankLogo(a)+'<span>'+escapeHtml(a.name)+'</span></div>'+(t.transferAccountId?'<div>→ '+escapeHtml(accountById(t.transferAccountId)?.name||'Compte inconnu')+'</div>':'')+'</td><td><div>'+escapeHtml(recurringFrequencyLabel(t))+'</div>'+(t.frequency==='once'?'':'<label class="recurring-day-label">Jour <input class="recurring-day" type="number" min="1" max="31" step="1" data-recurring-day="'+escapeHtml(t.id)+'" value="'+Number(t.day||1)+'" aria-label="Jour du mois"></label>')+'</td><td><input class="recurring-label" type="text" data-recurring-label="'+escapeHtml(t.id)+'" value="'+escapeHtml(t.label)+'" aria-label="Libellé"></td><td><input class="recurring-amount" type="text" inputmode="decimal" autocomplete="off" data-recurring-amount="'+escapeHtml(t.id)+'" value="'+escapeHtml(value)+'" placeholder="À renseigner" aria-label="Montant"></td><td class="recurring-actions"><button type="button" class="secondary-button" data-edit-recurring="'+escapeHtml(t.id)+'">Modifier</button><button type="button" class="secondary-button danger-button" data-delete-recurring="'+escapeHtml(t.id)+'">Supprimer</button></td></tr>';
   }).join(''):'<tr><td colspan="6" class="recurring-empty">Aucune récurrence pour le moment. Cliquez sur « Ajouter une récurrence » pour commencer.</td></tr>';
   const blank=templates.filter(t=>t.enabled&&(t.amount===null||t.amount===undefined||t.amount==='')).length;
   const month=nextMonthValue(),alreadyGenerated=monthAlreadyGenerated(month),button=$('recurring-add-month');
@@ -177,6 +177,15 @@ function renderRecurring(){
     :templates.length+' modèle(s) affiché(s) · '+blank+' montant(s) à renseigner · les opérations déjà générées seront conservées si un modèle est modifié ou supprimé.';
 }
 function updateRecurringEditorFields(){
+  const transfer=$('recurring-edit-kind').value==='transfer';
+  const source=$('recurring-edit-account').value;
+  $('recurring-account-label').textContent=transfer?'Compte source':'Compte';
+  $('recurring-transfer-fields').hidden=!transfer;
+  const destination=$('recurring-edit-destination'),selected=destination.value;
+  destination.replaceChildren(...state.accounts.filter(a=>isOperationalAccount(a)&&a.id!==source).map(a=>new Option(a.name,a.id)));
+  if([...destination.options].some(option=>option.value===selected))destination.value=selected;
+  destination.required=transfer;
+  $('recurring-classification').hidden=transfer||effectiveAccountType(accountById(source)||{kind:'bank'})!=='pro';
   const frequency=$('recurring-edit-frequency').value;
   $('recurring-months-field').hidden=!(frequency==='quarterly'||frequency==='annual');
   $('recurring-day-field').hidden=frequency==='once';
@@ -357,6 +366,9 @@ function openRecurringEditor(id=null){
   $('recurring-edit-label').value=template?.label||'';
   $('recurring-edit-amount').value=template?.amount===null||template?.amount===undefined?'':String(template.amount);
   $('recurring-edit-account').value=template?.accountId||state.accounts[0]?.id||'';
+  $('recurring-edit-kind').value=template?.transferAccountId?'transfer':'operation';
+  $('recurring-edit-destination').replaceChildren(...state.accounts.map(a=>new Option(a.name,a.id)));
+  $('recurring-edit-destination').value=template?.transferAccountId||'';
   $('recurring-provision').checked=template?.professionalCategory==='provision';
   $('recurring-vat').checked=template?.professionalCategory==='vat';
   $('recurring-social').checked=template?.professionalCategory==='social';

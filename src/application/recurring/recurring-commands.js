@@ -19,11 +19,11 @@
       transaction.recurringKey && String(transaction.date || '').slice(0, 7) === month
     ).map(transaction => transaction.recurringKey));
     const expectedKeys = Array.isArray(templates) ? new Set(templates.filter(template =>
-      template.enabled && template.amount !== null && template.amount !== undefined
+      template.enabled && (!template.transferAccountId || (template.transferAccountId !== template.accountId && Number(template.amount) > 0)) && template.amount !== null && template.amount !== undefined
       && template.amount !== '' && Number.isFinite(Number(template.amount))
-    ).map(template => {
+    ).flatMap(template => {
       const date = RecurringRules.dueDateForTemplate(template, month);
-      return date ? template.id + '@' + date : null;
+      return date ? RecurringRules.keysForTemplate(template, date) : [];
     }).filter(Boolean)) : null;
     const alreadyGenerated = expectedKeys
       ? (expectedKeys.size ? [...expectedKeys].every(key => existingKeys.has(key)) : existingKeys.size > 0)

@@ -7,6 +7,7 @@
     toCloud(template, userId) {
       return {
         id: template.id, user_id: userId, account_id: template.accountId,
+        transfer_account_id: template.transferAccountId || null,
         day_of_month: Number(template.day) || 1, frequency: template.frequency,
         months: template.months || [], start_month: template.startMonth || null,
         end_month: template.endMonth || null, once_date: template.date || null,
@@ -19,6 +20,7 @@
     fromCloud(template) {
       return {
         id: template.id, accountId: template.account_id, day: Number(template.day_of_month) || 1,
+        ...(template.transfer_account_id ? { transferAccountId: template.transfer_account_id } : {}),
         frequency: template.frequency, months: template.months || [],
         startMonth: template.start_month || undefined, endMonth: template.end_month || undefined,
         date: template.once_date || undefined, label: template.label,

@@ -33,6 +33,11 @@
     return /^(?:TVA|Charges sociales|Marge)(?:\s|$)/i.test(String(label || '').trim());
   }
 
+  function keysForTemplate(template, date) {
+    const key = template.id + '@' + date;
+    return template.transferAccountId ? [key + ':outgoing', key + ':incoming'] : [key];
+  }
+
   function buildTransactionsForMonth(templates, transactions, month, options = {}) {
     if (!/^\d{4}-\d{2}$/.test(month)) return [];
     const existingKeys = new Set((transactions || []).map(item => item.recurringKey).filter(Boolean));
@@ -45,8 +50,25 @@
     (templates || []).forEach(template => {
       if (!template.enabled || template.amount === null || template.amount === undefined
         || template.amount === '' || !Number.isFinite(Number(template.amount))) return;
+      if (template.transferAccountId && (template.transferAccountId === template.accountId || Number(template.amount) <= 0)) return;
       const date = dueDateForTemplate(template, month);
       if (!date) return;
+      if (template.transferAccountId) {
+        const keys = keysForTemplate(template, date);
+        const transferId = 'recurring-transfer:' + template.id + '@' + date;
+        const amount = Number(template.amount);
+        const legs = [
+          { accountId: template.accountId, transferAccountId: template.transferAccountId, transferRole: 'outgoing', amount: -amount, label: template.label },
+          { accountId: template.transferAccountId, transferAccountId: template.accountId, transferRole: 'incoming', amount, label: String(template.label).slice(0, 111) + ' (crédit)' }
+        ];
+        legs.forEach((leg, index) => {
+          if (existingKeys.has(keys[index])) return;
+          additions.push({ ...leg, id: createId(), date, transferId, professionalCategory: null, professionalTreatment: null,
+            professionalAmount: leg.amount, createdAt: now() + additions.length, recurringKey: keys[index], recurringTemplateId: template.id });
+          existingKeys.add(keys[index]);
+        });
+        return;
+      }
       const recurringKey = template.id + '@' + date;
       if (existingKeys.has(recurringKey)) return;
       additions.push({
@@ -65,5 +87,5 @@
     return additions;
   }
 
-  return Object.freeze({ dueDateForTemplate, buildTransactionsForMonth });
+  return Object.freeze({ dueDateForTemplate, keysForTemplate, buildTransactionsForMonth });
 });
