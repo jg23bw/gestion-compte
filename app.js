@@ -128,7 +128,7 @@ function saveIndicator(mode,detail=''){
   $('save-indicator-title').textContent=mode==='error'?'Sauvegarde en ligne échouée':mode==='pending'?'Sauvegarde en cours…':'Sauvegarde en ligne confirmée';
   $('save-indicator-detail').textContent=detail||(mode==='pending'?'Vos modifications attendent la confirmation de Supabase. Gardez cette page ouverte.':mode==='error'?'Vos dernières modifications ne sont pas confirmées. Gardez cette page ouverte et réessayez.':'Vos dernières modifications ont été enregistrées dans Supabase.');
   $('save-retry').hidden=mode!=='error';
-  if(mode==='saved')saveIndicatorTimer=setTimeout(()=>{if(box.dataset.mode==='saved')box.hidden=true;},3500);
+  if(mode==='saved')saveIndicatorTimer=setTimeout(()=>{if(box.dataset.mode==='saved')box.hidden=true;},5000);
 }
 function saveErrorMessage(error){
   const message=String(error?.message||'Connexion à Supabase impossible.');
