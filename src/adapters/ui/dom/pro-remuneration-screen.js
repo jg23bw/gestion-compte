@@ -1,7 +1,6 @@
 /**
  * DOM adapter for the monthly professional remuneration simulator.
- * Reads existing professional-account operations and stores immutable snapshots
- * in the authenticated user's private Auth metadata.
+ * Reads existing professional-account operations.
  */
 (function exposeProRemunerationScreen(root) {
   'use strict';
@@ -27,12 +26,6 @@
 
   function professionalAccounts() {
     return (state.accounts || []).filter(account => effectiveAccountType(account) === 'pro');
-  }
-
-  function latestSimulation(accountId) {
-    return ProRemunerationRules.normalizeSimulations(state.proRemunerationSimulations)
-      .filter(item => item.accountId === accountId)
-      .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate))[0] || null;
   }
 
   function latestInvoicePair(accountId) {
@@ -191,23 +184,6 @@
     }
   }
 
-  function renderHistory(accountId) {
-    const target = $('pro-remuneration-history');
-    if (!target) return;
-    const rows = ProRemunerationRules.normalizeSimulations(state.proRemunerationSimulations)
-      .filter(item => item.accountId === accountId)
-      .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate));
-    target.innerHTML = rows.length ? rows.map(item => '<article class="pro-remuneration-history-item">'
-      + '<div><strong>Facture du ' + dateFormat(item.invoiceDate) + '</strong><small>Période depuis le ' + dateFormat(item.previousInvoiceDate) + '</small></div>'
-      + '<div><span>CA HT</span><strong>' + euro(item.caHt) + '</strong></div>'
-      + '<div><span>Rémunération</span><strong>' + euro(item.remuneration) + '</strong></div>'
-      + '<div><span>Provision URSSAF</span><strong>' + euro(item.socialProvision) + '</strong></div>'
-      + '<div><span>Virement estimé</span><strong class="positive">' + euro(item.transferAmount) + '</strong></div>'
-      + '<details><summary>Détail des charges retenues</summary><h4>Charges avant la facture</h4>' + detailList(item.pastChargeItems, 'Aucune charge avant la facture.')
-      + '<h4>Charges après la facture</h4>' + detailList(item.futureChargeItems, 'Aucune charge après la facture.') + '</details>'
-      + '</article>').join('') : '<div class="pro-remuneration-empty">Aucune simulation enregistrée pour ce compte.</div>';
-  }
-
   function renderProRemunerationScreen() {
     const container = $('pro-remuneration');
     if (!container) return;
@@ -218,13 +194,12 @@
       return;
     }
     if (!accounts.some(account => account.id === selectedAccountId)) selectedAccountId = accounts[0].id;
-    const previous = latestSimulation(selectedAccountId);
     const selected = accounts.find(account => account.id === selectedAccountId);
     const pair = latestInvoicePair(selectedAccountId);
     const currentInvoiceDate = pair?.currentInvoice?.date || '';
     const currentCa = pair ? moneyInput(pair.caHt) : '';
     const currentRate = $('pro-remuneration-rate')?.value || '45';
-    const currentPreviousDate = pair?.previousInvoice?.date || previous?.invoiceDate || '';
+    const currentPreviousDate = pair?.previousInvoice?.date || '';
     container.innerHTML = '<section class="panel pro-remuneration-panel">'
       + '<div class="panel-heading"><div><h2>Calcul de rémunération</h2><p>Simulation EURL à l’IS à partir des deux dernières factures et des opérations du compte professionnel</p></div><span class="pro-remuneration-tag">Simulation</span></div>'
       + '<form id="pro-remuneration-form" class="pro-remuneration-form">'
@@ -237,7 +212,7 @@
       + '</div><p class="pro-remuneration-help">Saisissez chaque facture TTC dans les opérations du compte professionnel et sélectionnez « Facture (émise) ». La simulation utilise automatiquement les deux dernières factures ; le CA HT est calculé en divisant le TTC par 1,20. Les factures non encaissées restent des repères de période et sont intégrées au solde bancaire une fois pointées. Les charges sont comptées qu’elles soient pointées ou non. Les virements entre comptes, les virements personnels identifiés et les paiements URSSAF / TVA déjà provisionnés sont exclus.</p>'
       + '<p class="pro-remuneration-help">Les charges sont reprises pour leur montant saisi. La TVA récupérable et l’impôt sur les sociétés ne sont pas calculés séparément. Prévoyez une réserve pour l’IS si nécessaire. Le taux URSSAF est estimatif.</p>'
       + '<div id="pro-remuneration-preview" class="pro-remuneration-preview" aria-live="polite"></div>'
-      + '</form></section><section class="panel pro-remuneration-history-panel"><div class="panel-heading"><div><h2>Historique des rémunérations</h2><p>Les simulations enregistrées restent consultables ici.</p></div></div><div id="pro-remuneration-history" class="pro-remuneration-history"></div></section>';
+      + '</form></section>';
     $('pro-remuneration-form').addEventListener('input', renderPreview);
     $('pro-remuneration-preview').addEventListener('click', event => {
       const button = event.target.closest('[data-pro-report]');
@@ -245,40 +220,9 @@
     });
     $('pro-remuneration-account').addEventListener('change', event => {
       selectedAccountId = event.currentTarget.value;
-      const nextPreviousDate = latestSimulation(selectedAccountId)?.invoiceDate || '';
-      $('pro-remuneration-previous-date').value = frenchDatePickerDisplay(nextPreviousDate);
       renderProRemunerationScreen();
     });
     renderPreview();
-    renderHistory(selected.id);
-  }
-
-  async function saveSimulation(event) {
-    event.preventDefault();
-    const button = $('pro-remuneration-form')?.querySelector('button[type="submit"]');
-    if (button) button.disabled = true;
-    try {
-      const result = readForm();
-      const existing = ProRemunerationRules.normalizeSimulations(state.proRemunerationSimulations);
-      if (existing.some(item => item.accountId === result.accountId && item.invoiceDate === result.invoiceDate)) {
-        throw new Error('Une simulation existe déjà pour cette date de facture. Modifiez la date ou consultez l’historique.');
-      }
-      const record = {
-        ...result,
-        id: crypto.randomUUID(),
-        createdAt: new Date().toISOString()
-      };
-      const next = ProRemunerationRules.normalizeSimulations([...existing, record]);
-      if (!cloud.user) throw new Error('Connectez-vous pour enregistrer vos simulations.');
-      await authMetadataRepository().update({ proRemunerationSimulations: next });
-      state.proRemunerationSimulations = next;
-      renderProRemunerationScreen();
-      showToast('Simulation de rémunération enregistrée.');
-    } catch (error) {
-      showToast('Enregistrement impossible : ' + (error.message || 'vérifiez les données.'));
-    } finally {
-      if (button) button.disabled = false;
-    }
   }
 
   function initializeProRemunerationScreen() {
