@@ -13,6 +13,7 @@ async function syncCloudState(){
     return syncCloudState();
   }
   cloud.isSyncing=true;
+  const revision=cloud.saveRevision;
   try{
     const client=cloudClient(),uid=cloud.user.id;
     const dirty={
@@ -42,12 +43,22 @@ async function syncCloudState(){
       dirty,cryptoTableReady
     });
     cryptoTableReady=result.cryptoTableReady;
-    cloudStatus('Synchronisé en ligne',true);
+    cloud.confirmedRevision=revision;
+    cloud.saveFailure=false;
+    if(cloud.saveRevision===revision){
+      cloudStatus('Synchronisé en ligne',true);
+      if(cloud.authReady)saveIndicator('saved');
+    }else{
+      cloudStatus('Enregistrement en cours…',false);
+      saveIndicator('pending');
+    }
     return true;
   }catch(error){
     console.error('Supabase sync failed',error);
+    cloud.saveFailure=true;
     cloudStatus('Erreur de synchronisation',false);
-    showToast('Sauvegarde en ligne impossible : '+(error.message||'vérifiez la configuration Supabase.'));
+    saveIndicator('error',saveErrorMessage(error));
+    showToast('Sauvegarde en ligne échouée. Utilisez « Réessayer ».');
     return false;
   }finally{
     cloud.isSyncing=false;

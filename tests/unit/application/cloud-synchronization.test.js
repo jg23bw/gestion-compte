@@ -152,3 +152,10 @@ test('synchronizes an invoice type change on an existing transaction',async()=>{
  assert.ok(upsert,'invoice type change must be synchronized for an existing transaction');
  assert.deepEqual(upsert[1],[updated]);
 });
+
+test('does not confirm a save when the transaction repository used a lossy schema fallback',async()=>{
+ const f=fixture({transactionFallback:true});
+ await assert.rejects(f.service.synchronize({
+  client:{},userId:'u1',state,pending:f.pending,dirty:f.dirty,cryptoTableReady:false
+ }),/Migration Supabase requise/);
+});

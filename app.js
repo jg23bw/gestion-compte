@@ -105,7 +105,7 @@ function undoLastAction(){
   undoPoint=null;renderAll();showToast('Action annulée.');
 }
 
-const cloud = {client:null,session:null,user:null,syncTimer:null,isApplyingCloud:false,isSyncing:false,syncAgain:false,loadedUserId:null,pendingDeletes:new Set(),pendingTemplateDeletes:new Set(),pendingCryptoDeletes:new Set(),pendingAccountDeletes:new Set(),accountTypesDirty:false,accountPledgesDirty:false,stockHoldingsDirty:false,authReady:false};
+const cloud = {client:null,session:null,user:null,syncTimer:null,isApplyingCloud:false,isSyncing:false,syncAgain:false,loadedUserId:null,pendingDeletes:new Set(),pendingTemplateDeletes:new Set(),pendingCryptoDeletes:new Set(),pendingAccountDeletes:new Set(),accountTypesDirty:false,accountPledgesDirty:false,stockHoldingsDirty:false,authReady:false,saveRevision:0,confirmedRevision:0,saveFailure:false};
 let cryptoTableReady=null;
 const cryptoPrices={values:{},images:{},market:{},history:{},updatedAt:0,error:'',loading:false,fallback:false,request:null};
 function cloudMessage(message){const el=$('cloud-message');if(el)el.textContent=message||'';}
@@ -119,6 +119,27 @@ function frenchAuthError(error){
   return message||'Opération impossible.';
 }
 function cloudStatus(message,connected=false){const el=$('cloud-status');if(!el)return;el.innerHTML='<i></i> '+escapeHtml(message);el.classList.toggle('cloud-connected',connected);}
+let saveIndicatorTimer;
+function saveIndicator(mode,detail=''){
+  const box=$('save-indicator');if(!box)return;
+  clearTimeout(saveIndicatorTimer);
+  box.hidden=false;box.dataset.mode=mode;
+  box.setAttribute('aria-live',mode==='error'?'assertive':'polite');
+  $('save-indicator-title').textContent=mode==='error'?'Sauvegarde en ligne échouée':mode==='pending'?'Sauvegarde en cours…':'Sauvegarde en ligne confirmée';
+  $('save-indicator-detail').textContent=detail||(mode==='pending'?'Vos modifications attendent la confirmation de Supabase. Gardez cette page ouverte.':mode==='error'?'Vos dernières modifications ne sont pas confirmées. Gardez cette page ouverte et réessayez.':'Vos dernières modifications ont été enregistrées dans Supabase.');
+  $('save-retry').hidden=mode!=='error';
+  if(mode==='saved')saveIndicatorTimer=setTimeout(()=>{if(box.dataset.mode==='saved')box.hidden=true;},3500);
+}
+function saveErrorMessage(error){
+  const message=String(error?.message||'Connexion à Supabase impossible.');
+  if(/transfer_account_id.*recurring_templates|recurring_templates.*transfer_account_id/i.test(message))
+    return 'Le schéma des récurrences doit être actualisé dans Supabase. Réessayez après la mise à jour. Détail : '+message;
+  return 'Vos modifications ne sont pas confirmées. Vérifiez la connexion puis réessayez. Détail : '+message;
+}
+function hasUnconfirmedSave(){return cloud.authReady&&cloud.saveRevision!==cloud.confirmedRevision;}
+window.addEventListener('beforeunload',event=>{
+  if(hasUnconfirmedSave()){event.preventDefault();event.returnValue='';}
+});
 let authenticationService=null;
 function getAuthenticationService(){
   if(authenticationService)return authenticationService;
@@ -240,13 +261,17 @@ function saveState(){
   // Pas de sauvegarde personnelle dans localStorage : Supabase est la source de vérité.
   if(!cloud.user||cloud.isApplyingCloud||!cloud.authReady)return;
   clearTimeout(cloud.syncTimer);
-  cloudStatus('Enregistrement en cours…',true);
-  cloud.syncTimer=setTimeout(()=>syncCloudState(),500);
+  cloud.saveRevision++;
+  cloudStatus('Enregistrement en cours…',false);
+  saveIndicator('pending');
+  cloud.syncTimer=setTimeout(()=>{cloud.syncTimer=null;void syncCloudState();},500);
 }
 
 function lockApp(message=''){
   clearTimeout(cloud.syncTimer);
   cloud.authReady=false;
+  cloud.saveRevision=0;cloud.confirmedRevision=0;cloud.saveFailure=false;
+  const indicator=$('save-indicator');if(indicator)indicator.hidden=true;
   cloud.accountTypesDirty=false;
   cloud.accountPledgesDirty=false;
   cloud.stockHoldingsDirty=false;
@@ -439,7 +464,7 @@ function kindLabel(a){
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderAll(){fillAccountSelects();renderDashboard();renderAccounts();renderTransactions();renderRecurring();renderMonthlyHistory();renderCrypto();renderStocks();if($('opportunities-view'))renderOpportunities();if(typeof renderProRemunerationScreen==='function')renderProRemunerationScreen();saveState();}
-function showToast(message,withUndo=false){const el=$('toast');if(!el)return;el.replaceChildren(document.createTextNode(message));if(withUndo&&undoPoint){const button=document.createElement('button');button.type='button';button.className='toast-undo';button.textContent='Annuler';button.setAttribute('aria-label','Annuler la dernière action');button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();try{undoLastAction();}catch(error){console.error('Undo failed',error);showToast('Impossible d’annuler cette action : '+(error.message||'erreur inconnue.'));}},{once:true});el.append(document.createTextNode(' '),button);}el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.classList.remove('show');if(withUndo)undoPoint=null;},10000);}
+function showToast(message,withUndo=false){if(withUndo&&hasUnconfirmedSave())message+=' · Envoi en cours';const el=$('toast');if(!el)return;el.replaceChildren(document.createTextNode(message));if(withUndo&&undoPoint){const button=document.createElement('button');button.type='button';button.className='toast-undo';button.textContent='Annuler';button.setAttribute('aria-label','Annuler la dernière action');button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();try{undoLastAction();}catch(error){console.error('Undo failed',error);showToast('Impossible d’annuler cette action : '+(error.message||'erreur inconnue.'));}},{once:true});el.append(document.createTextNode(' '),button);}el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.classList.remove('show');if(withUndo)undoPoint=null;},10000);}
 
 function wealthSnapshot(){return wealthSnapshotQueries.snapshot();}
 function navigate(view){
