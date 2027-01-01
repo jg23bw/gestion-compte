@@ -2746,3 +2746,20 @@ html body .app-shell .movement-amount,html body .app-shell .account-balance{font
 .save-indicator[data-mode="error"],.save-indicator[data-mode="pending"]{position:sticky;top:8px;z-index:40}
 .pro-report-card.is-vat{--report-border:#b3c9f1;--report-bg:#edf4ff;--report-ink:#2755a0}
 :root[data-theme="dark"] .pro-report-card.is-vat{--report-border:#405e8d;--report-bg:#1d304d;--report-ink:#a9c8ff}
+
+/* La confirmation reste visible dans la fenêtre pendant le défilement. */
+.save-indicator[data-mode="saved"]{
+  position:fixed;right:24px;bottom:24px;z-index:1001;
+  width:min(380px,calc(100vw - 32px));margin:0;
+  box-shadow:0 10px 28px rgba(20,65,41,.18);
+}
+body:has(.save-indicator[data-mode="saved"]:not([hidden])) .toast.show{bottom:112px}
+@media(max-width:760px){
+  .save-indicator[data-mode="saved"]{
+    right:12px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));
+    width:calc(100vw - 24px);
+  }
+  body:has(.save-indicator[data-mode="saved"]:not([hidden])) .toast.show{
+    bottom:calc(178px + env(safe-area-inset-bottom, 0px));
+  }
+}
