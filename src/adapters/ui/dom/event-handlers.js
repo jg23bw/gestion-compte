@@ -199,9 +199,15 @@ function initializeDomEventHandlers() {
     }catch(error){cloudMessage(frenchAuthError(error));}
     finally{button.disabled=false;}
   });
+  $('save-retry').addEventListener('click',async()=>{
+    $('save-retry').disabled=true;
+    clearTimeout(cloud.syncTimer);cloud.syncTimer=null;
+    saveIndicator('pending');
+    try{await syncCloudState();}finally{$('save-retry').disabled=false;}
+  });
   $('cloud-logout-sidebar').addEventListener('click',()=> $('cloud-logout').click());
   $('cloud-logout').addEventListener('click',async()=>{
-    try{await getAuthenticationService().signOut();localStorage.removeItem(STORAGE_KEY);localStorage.removeItem('gestion-comptes-cloud-migration-backup-v1');if($('cloud-dialog').open)$('cloud-dialog').close();lockApp('Déconnexion effectuée. Reconnectez-vous pour accéder à vos données.');}
+    try{if(hasUnconfirmedSave()){clearTimeout(cloud.syncTimer);const saved=await syncCloudState();if(!saved||hasUnconfirmedSave()){cloudMessage('Déconnexion suspendue : sauvegarde en ligne non confirmée. Réessayez.');return;}}await getAuthenticationService().signOut();localStorage.removeItem(STORAGE_KEY);localStorage.removeItem('gestion-comptes-cloud-migration-backup-v1');if($('cloud-dialog').open)$('cloud-dialog').close();lockApp('Déconnexion effectuée. Reconnectez-vous pour accéder à vos données.');}
     catch(error){cloudMessage(error.message||'Déconnexion impossible.');}
   });
   $('crypto-add').addEventListener('click',()=>openCryptoEditor());

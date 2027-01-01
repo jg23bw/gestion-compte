@@ -46,7 +46,10 @@
         if(changedTemplates.length)await templatesRepo.upsertMany(changedTemplates);
         if(changedTransactions.length){
           const result=await transactionsRepo.upsertMany(changedTransactions);
-          if(result.compatibilityFallback)onCompatibilityFallback();
+          if(result.compatibilityFallback){
+            onCompatibilityFallback();
+            throw new Error('Migration Supabase requise : certaines données de pointage ou de récurrence ne sont pas enregistrées. Appliquez la migration 202610180002_transaction_pointage_order.sql.');
+          }
         }
         for(const id of [...pending.transactions]){await transactionsRepo.deleteById(id);pending.transactions.delete(id);}
         for(const id of [...pending.templates]){await templatesRepo.deleteById(id);pending.templates.delete(id);}

@@ -2734,3 +2734,13 @@ html body .app-shell .movement-amount,html body .app-shell .account-balance{font
   html body .app-shell table input,html body .app-shell table select{font-size:1rem}
   html body .app-shell table th,html body .app-shell table td{padding:12px 13px}
 }
+
+.save-indicator[hidden],.save-indicator button[hidden]{display:none!important}
+.save-indicator{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 0;padding:12px 16px;border:1px solid #d5a64a;border-radius:12px;background:#fff7e2;color:#684500;overflow-wrap:anywhere}
+.save-indicator strong{font-size:15px}
+.save-indicator p{margin:3px 0 0;font-size:13px;line-height:1.45}
+.save-indicator[data-mode="error"]{background:#fff0ee;border-color:#c94737;color:#82271e}
+.save-indicator[data-mode="saved"]{background:#e8f7ef;border-color:#41936a;color:#185c39}
+.save-indicator .secondary-button{flex-shrink:0;color:#82271e;background:#fff;border-color:#c94737;font-size:13px}
+@media(max-width:600px){.save-indicator{align-items:flex-start;flex-wrap:wrap}}
+.save-indicator[data-mode="error"],.save-indicator[data-mode="pending"]{position:sticky;top:8px;z-index:40}
