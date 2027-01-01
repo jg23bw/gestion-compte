@@ -2763,3 +2763,31 @@ body:has(.save-indicator[data-mode="saved"]:not([hidden])) .toast.show{bottom:11
     bottom:calc(178px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Le calcul occupe toute la largeur disponible dans Compte pro. */
+.pro-remuneration{grid-template-columns:minmax(0,1fr);container-type:inline-size}
+.pro-remuneration-panel{width:100%}
+.pro-remuneration-form{padding:0 20px 20px}
+.pro-remuneration-form>label,.pro-remuneration-input-grid label{font-size:13px;gap:7px;min-width:0}
+.pro-remuneration-form select,.pro-remuneration-form input{font-size:14px;height:42px}
+.pro-remuneration-help{font-size:13px;line-height:1.55}
+.pro-remuneration-preview[data-result="valid"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pro-remuneration-preview>.pro-remuneration-group{border:1px solid var(--gc-border,#dce5eb);border-radius:12px;padding:15px;min-width:0}
+.pro-remuneration-preview>.pro-remuneration-group:first-child,
+.pro-remuneration-preview>.pro-remuneration-warning,
+.pro-remuneration-preview>.pro-remuneration-cash,
+.pro-remuneration-preview>small{grid-column:1/-1}
+.pro-remuneration-group h3{margin:0 0 10px;font-size:16px}
+.pro-remuneration-result-grid article span{font-size:12px}
+.pro-remuneration-result-grid article strong{font-size:17px}
+@container (min-width:850px){
+  .pro-remuneration-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 12px}
+  .pro-remuneration-input-grid{display:contents}
+  .pro-remuneration-form>.pro-remuneration-help,.pro-remuneration-form>.pro-remuneration-preview{grid-column:1/-1}
+  .pro-report-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:650px){
+  .pro-remuneration-preview[data-result="valid"]{grid-template-columns:minmax(0,1fr)}
+  .pro-remuneration-form{padding:0 14px 15px}
+  .pro-remuneration-preview>.pro-remuneration-group{padding:12px}
+}
