@@ -255,3 +255,11 @@ test('optimises the CA-based transfer with the real remaining adjusted balance',
 function roundMoneyForTest(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
+
+test('calculates the VAT provision from the current invoice TTC at 20 percent', () => {
+  const result = Rules.calculate({
+    transactions: [], accountId: 'pro', previousInvoiceDate: '2026-10-05',
+    invoiceDate: '2026-11-05', caHt: 12600, invoiceTtc: 15120, socialRate: 45
+  });
+  assert.equal(result.vatProvision, 2520);
+});

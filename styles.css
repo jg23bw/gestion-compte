@@ -2744,3 +2744,5 @@ html body .app-shell .movement-amount,html body .app-shell .account-balance{font
 .save-indicator .secondary-button{flex-shrink:0;color:#82271e;background:#fff;border-color:#c94737;font-size:13px}
 @media(max-width:600px){.save-indicator{align-items:flex-start;flex-wrap:wrap}}
 .save-indicator[data-mode="error"],.save-indicator[data-mode="pending"]{position:sticky;top:8px;z-index:40}
+.pro-report-card.is-vat{--report-border:#b3c9f1;--report-bg:#edf4ff;--report-ink:#2755a0}
+:root[data-theme="dark"] .pro-report-card.is-vat{--report-border:#405e8d;--report-bg:#1d304d;--report-ink:#a9c8ff}
