@@ -80,6 +80,11 @@
       if (item.accountId !== result.accountId || item.isPaid || item.transferId || item.transferRole
         || item.date > result.futurePeriodEndDate) return false;
       const label = normalizeLabel(item.label);
+      if (kind === 'vat') {
+        return (item.professionalCategory === 'vat' && item.professionalTreatment === 'provision')
+          || ((!item.professionalCategory || item.professionalCategory === 'provision')
+            && /^provision\s+tva\b/.test(label));
+      }
       if (kind === 'social') {
         return (item.professionalCategory === 'social' && item.professionalTreatment === 'provision')
           || ((!item.professionalCategory || item.professionalCategory === 'provision')
@@ -92,20 +97,20 @@
   }
 
   function reportCard(result, kind) {
-    const social = kind === 'social';
-    const amount = social ? result.totalSocialProvision : result.transferAmount;
+    const social = kind === 'social', vat = kind === 'vat';
+    const amount = vat ? result.vatProvision : social ? result.totalSocialProvision : result.transferAmount;
     const target = reportTarget(result, kind);
     const item = target.item;
     const current = item ? Math.abs(Number(item.professionalAmount ?? item.amount) || 0) : null;
     const matches = item && Math.round(current * 100) === Math.round(amount * 100)
-      && (social ? item.professionalCategory === 'social' && item.professionalTreatment === 'provision' && Number(item.amount) === 0
+      && (social || vat ? item.professionalCategory === (vat ? 'vat' : 'social') && item.professionalTreatment === 'provision' && Number(item.amount) === 0
         : Math.round(Number(item.amount) * 100) === -Math.round(amount * 100));
     const status = item
       ? escapeHtml(reportLabel(item.label, kind)) + ' · ' + dateFormat(item.date) + (matches ? ' · Montant déjà à jour' : ' · Montant actuel ' + euro(current))
       : target.count > 1 ? 'Plusieurs lignes possibles. Modifiez la ligne souhaitée dans le tableau.'
         : 'Aucune ligne non pointée trouvée pour cette période.';
-    return '<article class="pro-report-card ' + (social ? 'is-social' : 'is-transfer') + '">'
-      + '<span>' + (social ? 'À reporter · Provision URSSAF' : 'À reporter · Vers Fortuneo') + '</span>'
+    return '<article class="pro-report-card ' + (vat ? 'is-vat' : social ? 'is-social' : 'is-transfer') + '">'
+      + '<span>' + (vat ? 'À reporter · Provision TVA' : social ? 'À reporter · Provision URSSAF' : 'À reporter · Vers Fortuneo') + '</span>'
       + '<strong>' + euro(amount) + '</strong><small>' + status + '</small>'
       + '<button type="button" data-pro-report="' + kind + '"' + (!item || matches ? ' disabled' : '') + '>'
       + (matches ? 'Déjà reporté' : 'Reporter dans le tableau') + '</button></article>';
@@ -116,11 +121,11 @@
       const result = readForm();
       const target = reportTarget(result, kind).item;
       if (!target) { showToast('Ligne de destination introuvable ou ambiguë.'); renderPreview(); return; }
-      const amount = kind === 'social' ? result.totalSocialProvision : result.transferAmount;
+      const amount = kind === 'vat' ? result.vatProvision : kind === 'social' ? result.totalSocialProvision : result.transferAmount;
       if (!window.confirm('Reporter ' + euro(amount) + ' dans « ' + reportLabel(target.label, kind) + ' » du ' + dateFormat(target.date) + ' ?')) return;
       prepareUndo();
-      const changes = kind === 'social'
-        ? { amount: 0, professionalAmount: -amount, professionalCategory: 'social', professionalTreatment: 'provision' }
+      const changes = kind === 'social' || kind === 'vat'
+        ? { amount: 0, professionalAmount: -amount, professionalCategory: kind, professionalTreatment: 'provision' }
         : { amount: -amount, professionalAmount: -amount };
       transactionCommands.save({ ...target, ...changes });
       saveState();
@@ -144,11 +149,12 @@
     try {
       const result = readForm();
       target.innerHTML = '<section class="pro-remuneration-group"><h3>Montants à reporter</h3><p class="pro-report-help">Vérifiez les montants puis reportez-les dans les lignes non pointées du tableau.</p><div class="pro-report-grid">'
-        + reportCard(result, 'social') + reportCard(result, 'transfer') + '</div>'
+        + reportCard(result, 'social') + reportCard(result, 'vat') + reportCard(result, 'transfer') + '</div>'
         + '<div class="pro-report-equation"><h4>Calcul de la provision URSSAF à reporter</h4><div class="pro-cost-equation">'
         + '<article class="is-social"><span>URSSAF de base</span><strong>' + euro(result.theoreticalSocialProvision) + '</strong></article><b aria-hidden="true">+</b>'
         + '<article class="is-social"><span>URSSAF supplémentaire</span><strong>' + euro(result.socialProvision) + '</strong></article><b aria-hidden="true">=</b>'
         + '<article class="is-social"><span>Provision URSSAF totale</span><strong>' + euro(result.totalSocialProvision) + '</strong></article></div>'
+        + '<p class="pro-report-help">TVA à reporter = facture TTC − CA HT (TVA à 20 %), soit ' + euro(result.invoiceTtc) + ' − ' + euro(result.caHt) + ' = ' + euro(result.vatProvision) + '.</p>'
         + '<p class="pro-report-help">Après les charges à venir, le montant disponible finance le virement de base et son URSSAF. Le complément de trésorerie entraîne une URSSAF supplémentaire au même taux.</p></div></section>'
         + '<section class="pro-remuneration-group"><h3>Chiffre d’affaires et résultat</h3><div class="pro-remuneration-result-grid">'
         + '<article><span>Facture ' + (result.currentInvoicePaid ? 'encaissée' : 'à encaisser') + ' · TTC / CA HT</span><strong>' + euro(result.invoiceTtc) + ' / ' + euro(result.caHt) + '</strong></article>'
